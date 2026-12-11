@@ -87,6 +87,27 @@ services:
       - skull-network
     restart: unless-stopped
 
+
+  # ===== MarketService =====
+  market-service:
+    build:
+      context: ./market-service
+      dockerfile: Dockerfile
+    container_name: skull-market-service
+    ports:
+      - "8084:8080"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/skull
+      SPRING_DATASOURCE_USERNAME: skull
+      SPRING_DATASOURCE_PASSWORD: skull
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    networks:
+      - skull-network
+    restart: unless-stopped
+
 volumes:
   mariadb-data:
     driver: local
