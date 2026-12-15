@@ -1,6 +1,5 @@
 package fr.info.orleans.projetinfo.market.repository;
 
-
 import fr.info.orleans.projetinfo.market.model.StatutTransaction;
 import fr.info.orleans.projetinfo.market.model.Transaction;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,8 +11,7 @@ import java.util.Optional;
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
-    List<Transaction> findByIdJoueur(Long idJoueur);
-    boolean existsByNom(String nom);
+    List<Transaction> findByIdJoueur(int idJoueur);
 
-    Optional<Transaction> findByIdJoueurAndIdApparenceAndStatut(Long idJoueur, Long idApparence, StatutTransaction statut);
+    Optional<Transaction> findByIdJoueurAndIdApparenceAndStatut(int idJoueur, Long idApparence, StatutTransaction statut);
 }
