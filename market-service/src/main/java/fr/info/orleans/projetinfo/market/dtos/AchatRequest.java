@@ -10,11 +10,11 @@ public class AchatRequest {
     private Long idApparence;
 
     @NotNull(message = "La réponse au calcul ")
-    private Integer reponse;
+    private String reponse;
 
     public AchatRequest() {}
 
-    public AchatRequest(Long idApparence, Integer reponse) {
+    public AchatRequest(Long idApparence, String reponse) {
         this.idApparence = idApparence;
         this.reponse = reponse;
     }
@@ -27,11 +27,11 @@ public class AchatRequest {
         this.idApparence = idApparence;
     }
 
-    public Integer getReponse() {
+    public String getReponse() {
         return reponse;
     }
 
-    public void setReponse(Integer reponse) {
+    public void setReponse(String reponse) {
         this.reponse = reponse;
     }
 }

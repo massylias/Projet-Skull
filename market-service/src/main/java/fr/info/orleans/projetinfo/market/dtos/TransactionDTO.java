@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class TransactionDTO {
 
@@ -17,12 +18,12 @@ public class TransactionDTO {
     private String operation;
 
     @NotNull(message = "La date de la transaction est obligatoire")
-    private LocalDate dateTransaction;
+    private LocalDateTime dateTransaction;
 
     public TransactionDTO() {
     }
 
-    public TransactionDTO(Long id, StatutTransaction statut, String operation, LocalDate dateTransaction) {
+    public TransactionDTO(Long id, StatutTransaction statut, String operation, LocalDateTime dateTransaction) {
         this.id = id;
         this.statut = statut;
         this.operation = operation;
@@ -53,11 +54,11 @@ public class TransactionDTO {
         this.operation = operation;
     }
 
-    public LocalDate getDateTransaction() {
+    public LocalDateTime getDateTransaction() {
         return dateTransaction;
     }
 
-    public void setDateTransaction(LocalDate dateTransaction) {
+    public void setDateTransaction(LocalDateTime dateTransaction) {
         this.dateTransaction = dateTransaction;
     }
 }

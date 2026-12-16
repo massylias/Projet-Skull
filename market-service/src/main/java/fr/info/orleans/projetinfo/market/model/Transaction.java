@@ -28,13 +28,13 @@ public class Transaction {
     Long idApparence;
 
     @Column(nullable = false)
-    int idJoueur;
+    Long idJoueur;
 
     public Transaction() {
     }
 
     public Transaction(String operation, String reponse, StatutTransaction statut,
-                       LocalDateTime dateTransaction, Long idApparence, int idJoueur) {
+                       LocalDateTime dateTransaction, Long idApparence, Long idJoueur) {
         this.operation = operation;
         this.reponse = reponse;
         this.statut = statut;
@@ -95,7 +95,7 @@ public class Transaction {
         return idJoueur;
     }
 
-    public void setIdJoueur(int idJoueur) {
+    public void setIdJoueur(Long idJoueur) {
         this.idJoueur = idJoueur;
     }
 }
