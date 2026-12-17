@@ -9,7 +9,7 @@ public class AchatRequest {
     @Min(value = 1, message = "L'identifiant de l'apparence doit être valide")
     private Long idApparence;
 
-    @NotNull(message = "La réponse au calcul ")
+    @NotNull(message = "La réponse au calcul est obligatoire  ")
     private String reponse;
 
     public AchatRequest() {}
