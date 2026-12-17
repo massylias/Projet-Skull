@@ -11,7 +11,7 @@ import java.util.Optional;
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
 
-    List<Transaction> findByIdJoueur(int idJoueur);
+    List<Transaction> findByIdJoueur(Long idJoueur);
 
-    Optional<Transaction> findByIdJoueurAndIdApparenceAndStatut(int idJoueur, Long idApparence, StatutTransaction statut);
+    Optional<Transaction> findByIdJoueurAndIdApparenceAndStatut(Long idJoueur, Long idApparence, StatutTransaction statut);
 }

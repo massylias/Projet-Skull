@@ -51,11 +51,11 @@ public class MarketServiceImpl implements MarketService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Apparence déjà possédée");
         }
 
-        int joueur = idJoueur.intValue();
+
 
         // Une seule transaction EN_ATTENTE à la fois : l'ancienne est abandonnée
         transactionRepository
-                .findByIdJoueurAndIdApparenceAndStatut(joueur, idApparence, StatutTransaction.EN_ATTENTE)
+                .findByIdJoueurAndIdApparenceAndStatut(idJoueur, idApparence, StatutTransaction.EN_ATTENTE)
                 .ifPresent(ancienne -> {
                     ancienne.setStatut(StatutTransaction.ECHOUEE);
                     transactionRepository.save(ancienne);
@@ -71,7 +71,7 @@ public class MarketServiceImpl implements MarketService {
                 StatutTransaction.EN_ATTENTE,
                 LocalDateTime.now(),
                 idApparence,
-                joueur);
+                idJoueur);
 
         return toDTO(transactionRepository.save(t));
     }
@@ -80,11 +80,11 @@ public class MarketServiceImpl implements MarketService {
     public TransactionDTO acheterApparence(Long idJoueur, AchatRequest request) {
         Transaction t = transactionRepository
                 .findByIdJoueurAndIdApparenceAndStatut(
-                        idJoueur.intValue(), request.getIdApparence(), StatutTransaction.EN_ATTENTE)
+                        idJoueur, request.getIdApparence(), StatutTransaction.EN_ATTENTE)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Aucune transaction en attente pour cet achat"));
 
-        if (t.getReponse().equals(String.valueOf(request.getReponse()))) {
+        if (t.getReponse().equals(String.valueOf(request.getReponse()).trim())) {
             t.setStatut(StatutTransaction.VALIDEE);
             possessionRepository.save(
                     new Possession(LocalDateTime.now(), t.getIdApparence(), idJoueur));
@@ -111,6 +111,6 @@ public class MarketServiceImpl implements MarketService {
 
     private TransactionDTO toDTO(Transaction t) {
         return new TransactionDTO(t.getId(), t.getStatut(), t.getOperation(),
-                t.getDateTransaction().toLocalDate());
+                t.getDateTransaction());
     }
 }
