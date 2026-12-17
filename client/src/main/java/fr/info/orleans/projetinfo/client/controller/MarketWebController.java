@@ -1,0 +1,120 @@
+package fr.info.orleans.projetinfo.client.controller;
+
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.client.RestClient;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+@Controller
+public class MarketWebController {
+
+    private final RestClient marketClient;
+    private final RestClient playerClient;
+
+    public MarketWebController(@Value("${services.market.url}") String marketServiceUrl,
+                               @Value("${services.player.url}") String playerServiceUrl) {
+        this.marketClient = RestClient.builder().baseUrl(marketServiceUrl).build();
+        this.playerClient = RestClient.builder().baseUrl(playerServiceUrl).build();
+    }
+
+    private Long getCurrentPlayerId(HttpSession session) {
+        Object cachedId = session.getAttribute("playerId");
+        if (cachedId instanceof Number num) {
+            return num.longValue();
+        }
+        String token = (String) session.getAttribute("token");
+        if (token == null) {
+            return null;
+        }
+        Map<?, ?> me = playerClient.get()
+                .uri("/api/players/me")
+                .header("Authorization", "Bearer " + token)
+                .retrieve()
+                .body(Map.class);
+        if (me != null && me.get("id") instanceof Number idNum) {
+            Long id = idNum.longValue();
+            session.setAttribute("playerId", id);
+            return id;
+        }
+        return null;
+    }
+
+    @GetMapping("/market")
+    public String market(HttpSession session, Model model) {
+        try {
+            List<?> items = marketClient.get()
+                    .uri("/api/market/apparences")
+                    .retrieve()
+                    .body(List.class);
+            model.addAttribute("items", items != null ? items : Collections.emptyList());
+
+            Long playerId = getCurrentPlayerId(session);
+            if (playerId != null) {
+                List<?> owned = marketClient.get()
+                        .uri("/api/market/mes-apparences?idJoueur={idJoueur}", playerId)
+                        .retrieve()
+                        .body(List.class);
+                model.addAttribute("ownedItems", owned != null ? owned : Collections.emptyList());
+            }
+        } catch (Exception e) {
+            model.addAttribute("error", "Impossible de charger la boutique : " + e.getMessage());
+            model.addAttribute("items", Collections.emptyList());
+        }
+        model.addAttribute("email", session.getAttribute("email"));
+        return "market";
+    }
+
+    @PostMapping("/market/initier/{itemId}")
+    public String initierAchat(@PathVariable Long itemId, HttpSession session, Model model) {
+        String token = (String) session.getAttribute("token");
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            Long playerId = getCurrentPlayerId(session);
+            Map<?, ?> tx = marketClient.post()
+                    .uri("/api/market/acheter/initier?idJoueur={idJoueur}&idApparence={idApparence}", playerId, itemId)
+                    .retrieve()
+                    .body(Map.class);
+            model.addAttribute("transaction", tx);
+            model.addAttribute("selectedItemId", itemId);
+        } catch (Exception e) {
+            model.addAttribute("error", "Erreur lors de l'initiation de l'achat : " + e.getMessage());
+        }
+        return market(session, model);
+    }
+
+    @PostMapping("/market/acheter")
+    public String acheterApparence(@RequestParam Long idApparence,
+                                   @RequestParam String reponse,
+                                   HttpSession session,
+                                   Model model) {
+        String token = (String) session.getAttribute("token");
+        if (token == null) {
+            return "redirect:/login";
+        }
+        try {
+            Long playerId = getCurrentPlayerId(session);
+            marketClient.post()
+                    .uri("/api/market/acheter?idJoueur={idJoueur}", playerId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("idApparence", idApparence, "reponse", reponse))
+                    .retrieve()
+                    .body(Map.class);
+            model.addAttribute("success", "Apparence achetée avec succès !");
+        } catch (Exception e) {
+            model.addAttribute("error", "Erreur lors de la validation de l'achat : " + e.getMessage());
+        }
+        return market(session, model);
+    }
+}

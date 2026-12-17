@@ -1,0 +1,23 @@
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<nav style="display:flex; gap:1rem; padding:0.75rem 1rem; background:#222; color:#fff; align-items:center;">
+    <a href="/" style="color:#fff; font-weight:bold; text-decoration:none;">Skull</a>
+    <a href="/lobby" style="color:#ddd; text-decoration:none;">Lobby</a>
+    <a href="/ladder" style="color:#ddd; text-decoration:none;">Classement</a>
+    <a href="/market" style="color:#ddd; text-decoration:none;">Boutique</a>
+    <a href="/history" style="color:#ddd; text-decoration:none;">Historique</a>
+    <span style="margin-left:auto;">
+        <c:choose>
+            <c:when test="${not empty sessionScope.email}">
+                <a href="/profil" style="color:#fff; margin-right:1rem;">${sessionScope.email}</a>
+                <form action="/logout" method="post" style="display:inline;">
+                    <button type="submit">Déconnexion</button>
+                </form>
+            </c:when>
+            <c:otherwise>
+                <a href="/login" style="color:#fff; margin-right:0.75rem;">Connexion</a>
+                <a href="/register" style="color:#fff;">Inscription</a>
+            </c:otherwise>
+        </c:choose>
+    </span>
+</nav>

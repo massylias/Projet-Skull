@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -71,4 +72,11 @@ public class PlayerController {
       playerService.debanPlayer(id);
       return ResponseEntity.noContent().build();
         }
+
+     // Consulter son propre profil
+    @GetMapping("/me")
+    public ResponseEntity<PlayerDTO> getMe(Principal principal) {
+        String email = principal.getName();
+        return ResponseEntity.ok(playerService.getPlayerByEmail(email));
+    }
     }
