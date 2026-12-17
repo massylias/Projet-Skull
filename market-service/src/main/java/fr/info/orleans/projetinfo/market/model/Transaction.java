@@ -91,7 +91,7 @@ public class Transaction {
         this.idApparence = idApparence;
     }
 
-    public int getIdJoueur() {
+    public Long getIdJoueur() {
         return idJoueur;
     }
 
