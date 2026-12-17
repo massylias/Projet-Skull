@@ -108,6 +108,23 @@ services:
       - skull-network
     restart: unless-stopped
 
+  # ===== Client Web (JSP) =====
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: skull-client
+    ports:
+      - "8080:8080"
+    depends_on:
+      - player-service
+      - game-service
+      - ladder-service
+      - market-service
+    networks:
+      - skull-network
+    restart: unless-stopped
+
 volumes:
   mariadb-data:
     driver: local
