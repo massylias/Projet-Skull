@@ -491,18 +491,20 @@ public class GameServiceImpl implements GameService {
             resetManche(partie);
         }
 
+
     }
     private void verifierFinDePartie(Partie partie) {
         List<Participation> participations = participationRepository.findByIdPartieOrderByPositionAsc(partie.getId());
 
+        Long idVainqueur = null;
         long nbJoueursActifs = 0;
+        Participation dernierActif = null;
+
         for (Participation p : participations) {
             // Victoire : 2 points
             if (p.getScore() >= 2) {
-                partie.setStatut(StatutPartie.TERMINEE);
-                partie.setDateFin(java.time.LocalDateTime.now());
-                partieRepository.save(partie);
-                return;
+                idVainqueur = p.getIdJoueur();
+                break;
             }
             // Élimination : plus de tuiles
             if (p.getTuilesRestantes() <= 0) {
@@ -510,14 +512,22 @@ public class GameServiceImpl implements GameService {
                 participationRepository.save(p);
             } else {
                 nbJoueursActifs++;
+                dernierActif = p;
             }
         }
 
-        // Si un seul joueur actif, il gagne par forfait
-        if (nbJoueursActifs <= 1) {
+        // Victoire par forfait (1 seul joueur actif restant)
+        if (idVainqueur == null && nbJoueursActifs <= 1 && dernierActif != null) {
+            idVainqueur = dernierActif.getIdJoueur();
+        }
+
+        // Si la partie est terminée, on sauvegarde et on notifie LadderService
+        if (idVainqueur != null) {
             partie.setStatut(StatutPartie.TERMINEE);
             partie.setDateFin(java.time.LocalDateTime.now());
             partieRepository.save(partie);
+
+            notifierLadderFinDePartie(partie, participations, idVainqueur);
         }
     }
 
