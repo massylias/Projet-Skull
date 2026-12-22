@@ -1,6 +1,10 @@
 package fr.info.orleans.projetinfo.game.services.impl;
 
 import fr.info.orleans.projetinfo.game.dtos.*;
+import fr.info.orleans.projetinfo.game.exceptions.ActionInterditeException;
+import fr.info.orleans.projetinfo.game.exceptions.ConflitException;
+import fr.info.orleans.projetinfo.game.exceptions.RequeteInvalideException;
+import fr.info.orleans.projetinfo.game.exceptions.RessourceIntrouvableException;
 import fr.info.orleans.projetinfo.game.model.*;
 import fr.info.orleans.projetinfo.game.repository.*;
 import fr.info.orleans.projetinfo.game.services.GameService;
@@ -78,21 +82,21 @@ public class GameServiceImpl implements GameService {
 
         //  Vérifier que la partie existe et est en attente
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         if (partie.getStatut() != StatutPartie.EN_ATTENTE) {
-            throw new RuntimeException("La partie a déjà commencé ou est terminée");
+            throw new ConflitException("La partie a déjà commencé ou est terminée");
         }
 
         //  Vérifier que le joueur n'est pas déjà dans la partie
         if (participationRepository.existsByIdPartieAndIdJoueur(idPartie, idJoueur)) {
-            throw new RuntimeException("Vous avez déjà rejoint cette partie");
+            throw new ConflitException("Vous avez déjà rejoint cette partie");
         }
 
         //  Vérifier s'il reste de la place
         long nbParticipants = participationRepository.countByIdPartie(idPartie);
         if (nbParticipants >= partie.getNbJoueurs()) {
-            throw new RuntimeException("La partie est complète");
+            throw new ConflitException("La partie est complète");
         }
 
         //  Ajouter le joueur
@@ -110,11 +114,11 @@ public class GameServiceImpl implements GameService {
     public void leaveGame(Long idPartie, Long idJoueur) {
         //  Vérifier que la partie existe
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         //  Trouver la participation du joueur
         Participation participation = participationRepository.findByIdPartieAndIdJoueur(idPartie, idJoueur)
-                .orElseThrow(() -> new RuntimeException("Vous ne participez pas à cette partie"));
+                .orElseThrow(() -> new ActionInterditeException("Vous ne participez pas à cette partie"));
 
         //  Si la partie est en cours, on remplace par une IA (ou on marque comme quitté)
         if (partie.getStatut() == StatutPartie.EN_COURS) {
@@ -130,7 +134,7 @@ public class GameServiceImpl implements GameService {
     @Override
     public GameStateDTO getGameState(Long idPartie, Long idJoueur) {
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         List<Participation> participations = participationRepository.findByIdPartieOrderByPositionAsc(idPartie);
         List<ParticipantDTO> participantDTOs = participations.stream().map(p -> {
@@ -171,15 +175,15 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void startGame(Long idPartie) {
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         if (partie.getStatut() != StatutPartie.EN_ATTENTE) {
-            throw new RuntimeException("La partie a déjà commencé ou est terminée");
+            throw new ConflitException("La partie a déjà commencé ou est terminée");
         }
 
         long nbParticipantsHumains = participationRepository.countByIdPartie(idPartie);
         if (nbParticipantsHumains + partie.getNbIa() < 3) {
-            throw new RuntimeException("Il faut au moins 3 joueurs (humains + IA)");
+            throw new RequeteInvalideException("Il faut au moins 3 joueurs (humains + IA)");
         }
 
         //  Ajouter les IA manquantes
@@ -225,7 +229,7 @@ public class GameServiceImpl implements GameService {
         List<Participation> participants = participationRepository.findByIdPartieOrderByPositionAsc(partie.getId());
         int indexCourant = (partie.getJoueurCourant() == null ? 0 : partie.getJoueurCourant());
         if (indexCourant >= participants.size() || !participants.get(indexCourant).getIdJoueur().equals(idJoueur)) {
-            throw new RuntimeException("Ce n'est pas votre tour");
+            throw new ActionInterditeException("Ce n'est pas votre tour");
         }
     }
 
@@ -234,10 +238,10 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void playTuile(Long idPartie, Long idJoueur, TypeTuile typeTuile) {
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         if (partie.getStatut() != StatutPartie.EN_COURS || partie.getPhase() != PhaseDeJeu.POSE) {
-            throw new RuntimeException("Impossible de poser une tuile actuellement");
+            throw new ConflitException("Impossible de poser une tuile actuellement");
         }
         verifierTourJoueur(partie, idJoueur);
 
@@ -250,10 +254,10 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void bid(Long idPartie, Long idJoueur, int montant) {
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         if (partie.getStatut() != StatutPartie.EN_COURS || partie.getPhase() == PhaseDeJeu.DEFI) {
-            throw new RuntimeException("Impossible d'enchérir actuellement");
+            throw new ConflitException("Impossible d'enchérir actuellement");
         }
         verifierTourJoueur(partie, idJoueur);
 
@@ -268,10 +272,10 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void seRetirer(Long idPartie, Long idJoueur) {
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         if (partie.getStatut() != StatutPartie.EN_COURS || partie.getPhase() != PhaseDeJeu.ENCHERE) {
-            throw new RuntimeException("Impossible de se retirer actuellement");
+            throw new ConflitException("Impossible de se retirer actuellement");
         }
         verifierTourJoueur(partie, idJoueur);
 
@@ -291,7 +295,7 @@ public class GameServiceImpl implements GameService {
                 .filter(t -> typeSouhaite == null || t.getType() == typeSouhaite)
                 .findFirst()
                 .orElseGet(() -> tuiles.stream().filter(Tuile::isFaceCachee).findFirst()
-                        .orElseThrow(() -> new RuntimeException("Vous n'avez plus de tuiles à poser")));
+                        .orElseThrow(() -> new ConflitException("Vous n'avez plus de tuiles à poser")));
 
         tuileAPoser.setFaceCachee(false);
         tuileRepository.save(tuileAPoser);
@@ -301,17 +305,17 @@ public class GameServiceImpl implements GameService {
         boolean aPoseTuile = tuileRepository.findByIdPartieAndIdJoueurOrderByPositionAsc(partie.getId(), idJoueur)
                 .stream().anyMatch(t -> !t.isFaceCachee());
         if (!aPoseTuile) {
-            throw new RuntimeException("Vous devez poser au moins une tuile avant d'enchérir");
+            throw new RequeteInvalideException("Vous devez poser au moins une tuile avant d'enchérir");
         }
 
         int enchereActuelle = (partie.getEnchereMax() == null ? 0 : partie.getEnchereMax());
         long totalTuilesPosees = tuileRepository.findByIdPartie(partie.getId()).stream().filter(t -> !t.isFaceCachee()).count();
 
         if (montant <= enchereActuelle) {
-            throw new RuntimeException("L'enchère doit être supérieure à l'enchère actuelle (" + enchereActuelle + ")");
+            throw new RequeteInvalideException("L'enchère doit être supérieure à l'enchère actuelle (" + enchereActuelle + ")");
         }
         if (montant > totalTuilesPosees) {
-            throw new RuntimeException("L'enchère ne peut pas dépasser le nombre de tuiles posées (" + totalTuilesPosees + ")");
+            throw new RequeteInvalideException("L'enchère ne peut pas dépasser le nombre de tuiles posées (" + totalTuilesPosees + ")");
         }
 
         Enchere enchere = new Enchere();
@@ -430,10 +434,10 @@ public class GameServiceImpl implements GameService {
     @Transactional
     public void resoudreDefi(Long idPartie, Long idJoueur, int nombreTuilesARetourner) {
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         if (partie.getStatut() != StatutPartie.EN_COURS || partie.getPhase() != PhaseDeJeu.DEFI) {
-            throw new RuntimeException("Aucun défi n'est en cours");
+            throw new ConflitException("Aucun défi n'est en cours");
         }
 
         // Récupérer toutes les tuiles posées (faceCachee = false) pour cette partie
@@ -441,7 +445,7 @@ public class GameServiceImpl implements GameService {
                 .stream().filter(t -> !t.isFaceCachee()).toList();
 
         if (tuilesPosees.size() < nombreTuilesARetourner) {
-            throw new RuntimeException("Il n'y a pas assez de tuiles posées pour ce défi");
+            throw new ConflitException("Il n'y a pas assez de tuiles posées pour ce défi");
         }
 
         // Le joueur commence par sa propre pile
@@ -463,7 +467,7 @@ public class GameServiceImpl implements GameService {
                 .anyMatch(t -> t.getType() == TypeTuile.CRANE);
 
         Participation participation = participationRepository.findByIdPartieAndIdJoueur(idPartie, idJoueur)
-                .orElseThrow(() -> new RuntimeException("Participation introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Participation introuvable"));
 
         if (craneTrouve) {
             // Le joueur perd un disque
@@ -551,29 +555,29 @@ public class GameServiceImpl implements GameService {
     public void signalerJoueur(Long idPartie, Long idJoueurSignaleur, Long idJoueurSignale, String raison) {
         //  Vérifier que la partie existe et a démarré (EN_COURS ou TERMINEE pour le signalement à posteriori)
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         if (partie.getStatut() == StatutPartie.EN_ATTENTE) {
-            throw new RuntimeException("Impossible de signaler un joueur avant le début de la partie");
+            throw new ConflitException("Impossible de signaler un joueur avant le début de la partie");
         }
 
         //  Empêcher un joueur de se signaler lui-même
         if (idJoueurSignaleur.equals(idJoueurSignale)) {
-            throw new RuntimeException("Vous ne pouvez pas vous signaler vous-même");
+            throw new RequeteInvalideException("Vous ne pouvez pas vous signaler vous-même");
         }
 
         //  Vérifier que les deux joueurs ont bien participé à cette partie
         if (!participationRepository.existsByIdPartieAndIdJoueur(idPartie, idJoueurSignaleur)) {
-            throw new RuntimeException("Vous ne participez pas à cette partie");
+            throw new ActionInterditeException("Vous ne participez pas à cette partie");
         }
         if (!participationRepository.existsByIdPartieAndIdJoueur(idPartie, idJoueurSignale)) {
-            throw new RuntimeException("Le joueur signalé n'a pas participé à cette partie");
+            throw new ActionInterditeException("Le joueur signalé n'a pas participé à cette partie");
         }
 
         //  Vérifier qu'un signalement identique n'existe pas déjà
         if (signalementRepository.existsByIdPartieAndIdJoueurSignaleAndIdJoueurSignaleur(
                 idPartie, idJoueurSignale, idJoueurSignaleur)) {
-            throw new RuntimeException("Vous avez déjà signalé ce joueur pour cette partie");
+            throw new ConflitException("Vous avez déjà signalé ce joueur pour cette partie");
         }
 
         //  Créer le signalement
