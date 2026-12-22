@@ -41,9 +41,11 @@ public class LadderController {
         return ResponseEntity.ok(history);
     }
 
+    // Supprimer l'historique des parties d'un joueur (réservé au rôle ADMIN)
     @DeleteMapping("/history/{playerId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deletePlayerHistory(@PathVariable Long playerId) {
+        ladderService.deletePlayerHistory(playerId);
         return ResponseEntity.ok().build();
     }
 
