@@ -6,6 +6,7 @@ import fr.info.orleans.projetinfo.ladder.dtos.PlayerStatsDTO;
 import fr.info.orleans.projetinfo.ladder.model.Historique;
 import fr.info.orleans.projetinfo.ladder.repository.HistoriqueRepository;
 import fr.info.orleans.projetinfo.ladder.services.LadderService;
+import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -111,5 +112,11 @@ public class LadderServiceImpl implements LadderService {
             historyDto.setResultats(resultDtos);
             return historyDto;
         }).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public void deletePlayerHistory(Long playerId) {
+        historiqueRepository.deleteByIdJoueur(playerId);
     }
 }

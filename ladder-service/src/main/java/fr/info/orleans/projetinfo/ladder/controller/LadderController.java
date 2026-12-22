@@ -5,6 +5,7 @@ import fr.info.orleans.projetinfo.ladder.dtos.GameResultDTO;
 import fr.info.orleans.projetinfo.ladder.dtos.PlayerStatsDTO;
 import fr.info.orleans.projetinfo.ladder.services.LadderService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -39,4 +40,11 @@ public class LadderController {
         List<GameHistoryDTO> history = ladderService.getPlayerHistory(playerId);
         return ResponseEntity.ok(history);
     }
+
+    @DeleteMapping("/history/{playerId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deletePlayerHistory(@PathVariable Long playerId) {
+        return ResponseEntity.ok().build();
+    }
+
 }
