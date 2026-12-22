@@ -27,18 +27,31 @@ public class MarketWebController {
         this.playerClient = RestClient.builder().baseUrl(playerServiceUrl).build();
     }
 
+    private String resolveBearerToken(HttpSession session) {
+        Object token = session.getAttribute("token");
+        if (token instanceof String jwt && !jwt.isBlank()) {
+            return jwt.startsWith("Bearer ") ? jwt : "Bearer " + jwt;
+        }
+        return null;
+    }
+
+    private RestClient.RequestHeadersSpec<?> withAuth(RestClient.RequestHeadersSpec<?> spec, HttpSession session) {
+        String bearer = resolveBearerToken(session);
+        return bearer != null ? spec.header("Authorization", bearer) : spec;
+    }
+
     private Long getCurrentPlayerId(HttpSession session) {
         Object cachedId = session.getAttribute("playerId");
         if (cachedId instanceof Number num) {
             return num.longValue();
         }
-        String token = (String) session.getAttribute("token");
-        if (token == null) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
             return null;
         }
         Map<?, ?> me = playerClient.get()
                 .uri("/api/players/me")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", bearer)
                 .retrieve()
                 .body(Map.class);
         if (me != null && me.get("id") instanceof Number idNum) {
@@ -52,19 +65,22 @@ public class MarketWebController {
     @GetMapping("/market")
     public String market(HttpSession session, Model model) {
         try {
-            List<?> items = marketClient.get()
-                    .uri("/api/market/apparences")
+            List<?> items = withAuth(marketClient.get().uri("/api/market/apparences"), session)
                     .retrieve()
                     .body(List.class);
             model.addAttribute("items", items != null ? items : Collections.emptyList());
 
             Long playerId = getCurrentPlayerId(session);
             if (playerId != null) {
-                List<?> owned = marketClient.get()
-                        .uri("/api/market/mes-apparences?idJoueur={idJoueur}", playerId)
-                        .retrieve()
-                        .body(List.class);
-                model.addAttribute("ownedItems", owned != null ? owned : Collections.emptyList());
+                try {
+                    List<?> owned = withAuth(
+                            marketClient.get().uri("/api/market/mes-apparences?idJoueur={idJoueur}", playerId),
+                            session
+                    ).retrieve().body(List.class);
+                    model.addAttribute("ownedItems", owned != null ? owned : Collections.emptyList());
+                } catch (Exception ignored) {
+                    model.addAttribute("ownedItems", Collections.emptyList());
+                }
             }
         } catch (Exception e) {
             model.addAttribute("error", "Impossible de charger la boutique : " + e.getMessage());
@@ -76,14 +92,15 @@ public class MarketWebController {
 
     @PostMapping("/market/initier/{itemId}")
     public String initierAchat(@PathVariable Long itemId, HttpSession session, Model model) {
-        String token = (String) session.getAttribute("token");
-        if (token == null) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
             return "redirect:/login";
         }
         try {
             Long playerId = getCurrentPlayerId(session);
             Map<?, ?> tx = marketClient.post()
                     .uri("/api/market/acheter/initier?idJoueur={idJoueur}&idApparence={idApparence}", playerId, itemId)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .body(Map.class);
             model.addAttribute("transaction", tx);
@@ -99,14 +116,15 @@ public class MarketWebController {
                                    @RequestParam String reponse,
                                    HttpSession session,
                                    Model model) {
-        String token = (String) session.getAttribute("token");
-        if (token == null) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
             return "redirect:/login";
         }
         try {
             Long playerId = getCurrentPlayerId(session);
             marketClient.post()
                     .uri("/api/market/acheter?idJoueur={idJoueur}", playerId)
+                    .header("Authorization", bearer)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("idApparence", idApparence, "reponse", reponse))
                     .retrieve()

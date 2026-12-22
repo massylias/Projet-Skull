@@ -85,4 +85,24 @@ public class LadderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].idPartie").value(10));
     }
+
+
+    // DELETE /api/ladder/history/{playerId} — Doit supprimer l'historique du joueur concerné (ADMIN)
+    @Test
+    @WithMockUser(roles = "USER")
+    void deletePlayerHistoryKO() throws Exception {
+        mockMvc.perform(delete("/api/ladder/history/1"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(ladderService);
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void deletePlayerHistoryOK() throws Exception {
+        mockMvc.perform(delete("/api/ladder/history/1"))
+                .andExpect(status().isOk());
+
+        verify(ladderService).deletePlayerHistory(1L);
+    }
 }

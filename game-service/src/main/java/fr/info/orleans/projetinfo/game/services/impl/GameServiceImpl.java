@@ -1,5 +1,6 @@
 package fr.info.orleans.projetinfo.game.services.impl;
 
+import fr.info.orleans.projetinfo.game.client.LadderClient;
 import fr.info.orleans.projetinfo.game.dtos.*;
 import fr.info.orleans.projetinfo.game.exceptions.ActionInterditeException;
 import fr.info.orleans.projetinfo.game.exceptions.ConflitException;
@@ -30,14 +31,18 @@ public class GameServiceImpl implements GameService {
 
     private final IaService iaService;
 
+    private final LadderClient ladderClient;
+
     public GameServiceImpl(PartieRepository partieRepository, ParticipationRepository participationRepository,  TuileRepository tuileRepository,  EnchereRepository enchereRepository, SignalementRepository signalementRepository,
-                           IaService iaService) {
+                           IaService iaService, LadderClient ladderClient) {
         this.partieRepository = partieRepository;
         this.participationRepository = participationRepository;
         this.tuileRepository = tuileRepository;
         this.enchereRepository = enchereRepository;
         this.signalementRepository = signalementRepository;
         this.iaService = iaService;
+        this.ladderClient = ladderClient;
+
     }
 
     @Override
@@ -490,18 +495,20 @@ public class GameServiceImpl implements GameService {
             resetManche(partie);
         }
 
+
     }
     private void verifierFinDePartie(Partie partie) {
         List<Participation> participations = participationRepository.findByIdPartieOrderByPositionAsc(partie.getId());
 
+        Long idVainqueur = null;
         long nbJoueursActifs = 0;
+        Participation dernierActif = null;
+
         for (Participation p : participations) {
             // Victoire : 2 points
             if (p.getScore() >= 2) {
-                partie.setStatut(StatutPartie.TERMINEE);
-                partie.setDateFin(java.time.LocalDateTime.now());
-                partieRepository.save(partie);
-                return;
+                idVainqueur = p.getIdJoueur();
+                break;
             }
             // Élimination : plus de tuiles
             if (p.getTuilesRestantes() <= 0) {
@@ -509,14 +516,55 @@ public class GameServiceImpl implements GameService {
                 participationRepository.save(p);
             } else {
                 nbJoueursActifs++;
+                dernierActif = p;
             }
         }
 
-        // Si un seul joueur actif, il gagne par forfait
-        if (nbJoueursActifs <= 1) {
+        // Victoire par forfait (1 seul joueur actif restant)
+        if (idVainqueur == null && nbJoueursActifs <= 1 && dernierActif != null) {
+            idVainqueur = dernierActif.getIdJoueur();
+        }
+
+        // Si la partie est terminée, on sauvegarde et on notifie LadderService
+        if (idVainqueur != null) {
             partie.setStatut(StatutPartie.TERMINEE);
             partie.setDateFin(java.time.LocalDateTime.now());
             partieRepository.save(partie);
+
+            notifierLadderFinDePartie(partie, participations, idVainqueur);
+        }
+    }
+
+    private void notifierLadderFinDePartie(Partie partie, List<Participation> participations, Long idVainqueur) {
+       // jwt token a recuperer
+        String jwtToken = null;
+        /*
+        var attrs = (org.springframework.web.context.request.ServletRequestAttributes)
+                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs != null) {
+            jwtToken = attrs.getRequest().getHeader("Authorization");
+         */
+        //Pourrait aider pour garder les tokens entre services mais pas sur à 100%, a voir pour la suite.
+
+        for (Participation p : participations) {
+            if (!p.isEstIa()) {
+
+                GameResultDTO dto = new GameResultDTO();
+                dto.setIdPartie(partie.getId());
+                dto.setIdJoueur(p.getIdJoueur());
+                dto.setScoreFinal(p.getScore());
+                dto.setTuilesRestantes(p.getTuilesRestantes());
+                dto.setEstVainqueur(p.getIdJoueur().equals(idVainqueur));
+                dto.setDateFin(partie.getDateFin());
+
+                try {
+                    ladderClient.recordGameResult(dto, jwtToken);
+                } catch (Exception e) {
+                    // Ne bloque pas la fin de partie si LadderService ne répond pas
+                    System.err.println("Erreur lors de l'envoi du résultat au LadderService pour le joueur "
+                            + p.getIdJoueur() + " : " + e.getMessage());
+                }
+            }
         }
     }
 

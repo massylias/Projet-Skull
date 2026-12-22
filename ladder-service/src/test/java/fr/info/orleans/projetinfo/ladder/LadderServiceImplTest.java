@@ -100,4 +100,14 @@ public class LadderServiceImplTest {
 
         assertTrue(result.isEmpty());
     }
+
+    // Doit déléguer la suppression de l'historique au repository
+    @Test
+    void deletePlayerHistory_callsRepository() {
+        Long playerId = 1L;
+
+        ladderService.deletePlayerHistory(playerId);
+
+        verify(historiqueRepository).deleteByIdJoueur(playerId);
+    }
 }

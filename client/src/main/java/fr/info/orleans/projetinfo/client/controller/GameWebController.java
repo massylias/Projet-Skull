@@ -28,18 +28,31 @@ public class GameWebController {
         this.playerClient = RestClient.builder().baseUrl(playerServiceUrl).build();
     }
 
+    private String resolveBearerToken(HttpSession session) {
+        Object token = session.getAttribute("token");
+        if (token instanceof String jwt && !jwt.isBlank()) {
+            return jwt.startsWith("Bearer ") ? jwt : "Bearer " + jwt;
+        }
+        return null;
+    }
+
+    private RestClient.RequestHeadersSpec<?> withAuth(RestClient.RequestHeadersSpec<?> spec, HttpSession session) {
+        String bearer = resolveBearerToken(session);
+        return bearer != null ? spec.header("Authorization", bearer) : spec;
+    }
+
     private Long getCurrentPlayerId(HttpSession session) {
         Object cachedId = session.getAttribute("playerId");
         if (cachedId instanceof Number num) {
             return num.longValue();
         }
-        String token = (String) session.getAttribute("token");
-        if (token == null) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
             return null;
         }
         Map<?, ?> me = playerClient.get()
                 .uri("/api/players/me")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", bearer)
                 .retrieve()
                 .body(Map.class);
         if (me != null && me.get("id") instanceof Number idNum) {
@@ -53,8 +66,7 @@ public class GameWebController {
     @GetMapping("/lobby")
     public String lobby(HttpSession session, Model model) {
         try {
-            List<?> games = gameClient.get()
-                    .uri("/api/games")
+            List<?> games = withAuth(gameClient.get().uri("/api/games"), session)
                     .retrieve()
                     .body(List.class);
             model.addAttribute("games", games != null ? games : Collections.emptyList());
@@ -72,14 +84,15 @@ public class GameWebController {
                              @RequestParam int nbIa,
                              HttpSession session,
                              Model model) {
-        String token = (String) session.getAttribute("token");
-        if (token == null) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
             return "redirect:/login";
         }
         try {
             Long idCreateur = getCurrentPlayerId(session);
             Map<?, ?> created = gameClient.post()
                     .uri("/api/games?idCreateur={idCreateur}", idCreateur)
+                    .header("Authorization", bearer)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("nbJoueurs", nbJoueurs, "nbIa", nbIa))
                     .retrieve()
@@ -99,8 +112,8 @@ public class GameWebController {
                            @RequestParam(required = false) String motifCrane,
                            HttpSession session,
                            Model model) {
-        String token = (String) session.getAttribute("token");
-        if (token == null) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
             return "redirect:/login";
         }
         try {
@@ -114,6 +127,7 @@ public class GameWebController {
             }
             gameClient.post()
                     .uri("/api/games/{id}/join?idJoueur={idJoueur}", id, idJoueur)
+                    .header("Authorization", bearer)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .retrieve()
@@ -130,12 +144,10 @@ public class GameWebController {
         Long idJoueur = getCurrentPlayerId(session);
         try {
             Map<?, ?> gameState = (idJoueur != null)
-                    ? gameClient.get()
-                    .uri("/api/games/{id}?idJoueur={idJoueur}", id, idJoueur)
+                    ? withAuth(gameClient.get().uri("/api/games/{id}?idJoueur={idJoueur}", id, idJoueur), session)
                     .retrieve()
                     .body(Map.class)
-                    : gameClient.get()
-                    .uri("/api/games/{id}", id)
+                    : withAuth(gameClient.get().uri("/api/games/{id}", id), session)
                     .retrieve()
                     .body(Map.class);
             model.addAttribute("game", gameState);
@@ -150,8 +162,14 @@ public class GameWebController {
 
     @PostMapping("/partie/{id}/start")
     public String startGame(@PathVariable Long id, HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) return "redirect:/login";
         try {
-            gameClient.post().uri("/api/games/{id}/start", id).retrieve().toBodilessEntity();
+            gameClient.post()
+                    .uri("/api/games/{id}/start", id)
+                    .header("Authorization", bearer)
+                    .retrieve()
+                    .toBodilessEntity();
         } catch (Exception e) {
             model.addAttribute("error", "Erreur au démarrage : " + e.getMessage());
             return partie(id, session, model);
@@ -164,11 +182,13 @@ public class GameWebController {
                             @RequestParam String typeTuile,
                             HttpSession session,
                             Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueur = getCurrentPlayerId(session);
-        if (idJoueur == null) return "redirect:/login";
+        if (bearer == null || idJoueur == null) return "redirect:/login";
         try {
             gameClient.post()
                     .uri("/api/games/{id}/play-tuile?idJoueur={idJoueur}&typeTuile={typeTuile}", id, idJoueur, typeTuile)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
@@ -183,11 +203,13 @@ public class GameWebController {
                       @RequestParam int montant,
                       HttpSession session,
                       Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueur = getCurrentPlayerId(session);
-        if (idJoueur == null) return "redirect:/login";
+        if (bearer == null || idJoueur == null) return "redirect:/login";
         try {
             gameClient.post()
                     .uri("/api/games/{id}/bid?idJoueur={idJoueur}&montant={montant}", id, idJoueur, montant)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
@@ -199,11 +221,13 @@ public class GameWebController {
 
     @PostMapping("/partie/{id}/se-retirer")
     public String seRetirer(@PathVariable Long id, HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueur = getCurrentPlayerId(session);
-        if (idJoueur == null) return "redirect:/login";
+        if (bearer == null || idJoueur == null) return "redirect:/login";
         try {
             gameClient.post()
                     .uri("/api/games/{id}/se-retirer?idJoueur={idJoueur}", id, idJoueur)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
@@ -218,11 +242,13 @@ public class GameWebController {
                        @RequestParam int nombreTuiles,
                        HttpSession session,
                        Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueur = getCurrentPlayerId(session);
-        if (idJoueur == null) return "redirect:/login";
+        if (bearer == null || idJoueur == null) return "redirect:/login";
         try {
             gameClient.post()
                     .uri("/api/games/{id}/defi?idJoueur={idJoueur}&nombreTuiles={nombreTuiles}", id, idJoueur, nombreTuiles)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
@@ -234,11 +260,13 @@ public class GameWebController {
 
     @PostMapping("/partie/{id}/leave")
     public String leave(@PathVariable Long id, HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueur = getCurrentPlayerId(session);
-        if (idJoueur == null) return "redirect:/login";
+        if (bearer == null || idJoueur == null) return "redirect:/login";
         try {
             gameClient.post()
                     .uri("/api/games/{id}/leave?idJoueur={idJoueur}", id, idJoueur)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .toBodilessEntity();
             return "redirect:/lobby";
@@ -254,12 +282,14 @@ public class GameWebController {
                          @RequestParam String raison,
                          HttpSession session,
                          Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueurSignaleur = getCurrentPlayerId(session);
-        if (idJoueurSignaleur == null) return "redirect:/login";
+        if (bearer == null || idJoueurSignaleur == null) return "redirect:/login";
         try {
             gameClient.post()
                     .uri("/api/games/{id}/report?idJoueurSignaleur={sig}&idJoueurSignale={cible}&raison={raison}",
                             id, idJoueurSignaleur, idJoueurSignale, raison)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .toBodilessEntity();
             model.addAttribute("success", "Signalement envoyé.");
