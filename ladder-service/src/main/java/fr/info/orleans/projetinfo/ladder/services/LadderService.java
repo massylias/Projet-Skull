@@ -16,5 +16,6 @@ public interface LadderService {
     // Récupérer l'historique des parties d'un joueur (par son id en parametre)
     List<GameHistoryDTO> getPlayerHistory(Long playerId);
 
+    void deletePlayerHistory(Long playerId);
 
 }
