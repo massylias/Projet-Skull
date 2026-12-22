@@ -64,7 +64,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit retourner la liste des joueurs sous forme de DTO
-    public void getAllPlayers_OK() {
+    public void getAllPlayers_returnsList() {
         when(playerRepository.findAll()).thenReturn(List.of(joueurTest));
 
         List<PlayerDTO> result = playerService.getAllPlayers();
@@ -75,7 +75,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit retourner le joueur correspondant à l'identifiant
-    public void getPlayerById_OK() {
+    public void getPlayerById_found() {
         when(playerRepository.findById(1L)).thenReturn(Optional.of(joueurTest));
 
         PlayerDTO result = playerService.getPlayerById(1L);
@@ -86,7 +86,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit lever une exception si le joueur est introuvable
-    public void getPlayerById_KO() {
+    public void getPlayerById_notFound() {
         when(playerRepository.findById(99L)).thenReturn(Optional.empty());
 
         RuntimeException ex = assertThrows(RuntimeException.class,
@@ -96,7 +96,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit retourner le joueur correspondant à l'email
-    public void getPlayerByEmail_OK() {
+    public void getPlayerByEmail_found() {
         when(playerRepository.findByEmail("test@projet-skull.com")).thenReturn(Optional.of(joueurTest));
 
         PlayerDTO result = playerService.getPlayerByEmail("test@projet-skull.com");
@@ -106,7 +106,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit encoder le mot de passe et créer le joueur
-    public void savePlayer_OK() {
+    public void savePlayer_success() {
         RegisterRequest req = new RegisterRequest("test2@projet-skull.com", "secret123");
         when(playerRepository.existsByEmail("test2@projet-skull.com")).thenReturn(false);
         when(passwordEncoder.encode("secret123")).thenReturn("hashed");
@@ -127,7 +127,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit lever une exception si l'email existe déjà
-    public void savePlayer_KO() {
+    public void savePlayer_emailExists() {
         RegisterRequest req = new RegisterRequest("test@projet-skull.com", "secret123");
         when(playerRepository.existsByEmail("test@projet-skull.com")).thenReturn(true);
 
@@ -137,7 +137,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit authentifier le joueur et retourner le token JWT
-    public void loginPlayer_OK() {
+    public void loginPlayer_success() {
         LoginRequest req = new LoginRequest("test@projet-skull.com", "secret123");
         UserDetails userDetails = User.withUsername("test@projet-skull.com")
                 .password("encodedPwd")
@@ -157,7 +157,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit lever une exception si l'authentification échoue
-    public void loginPlayer_KO() {
+    public void loginPlayer_invalidCredentials() {
         LoginRequest req = new LoginRequest("test@projet-skull.com", "mauvaisMdp");
         when(authenticationManager.authenticate(any()))
                 .thenThrow(new RuntimeException("Identifiants invalides"));
@@ -165,9 +165,10 @@ public class PlayerServiceImplTest {
         assertThrows(RuntimeException.class, () -> playerService.loginPlayer(req));
         verifyNoInteractions(jwtService);
     }
+
     @Test
     // Doit passer le joueur en état banni
-    public void banPlayer_OK() {
+    public void banPlayer_success() {
         when(playerRepository.findById(1L)).thenReturn(Optional.of(joueurTest));
 
         playerService.banPlayer(1L);
@@ -178,7 +179,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit lever une exception si le joueur à bannir n'existe pas
-    public void banPlayer_KO() {
+    public void banPlayer_notFound() {
         when(playerRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class, () -> playerService.banPlayer(99L));
@@ -187,7 +188,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit retirer le bannissement du joueur
-    public void debanPlayer_OK() {
+    public void debanPlayer_success() {
         joueurTest.setBanni(true);
         when(playerRepository.findById(1L)).thenReturn(Optional.of(joueurTest));
 
@@ -199,7 +200,7 @@ public class PlayerServiceImplTest {
 
     @Test
     // Doit lever une exception si le joueur à débannir n'existe pas
-    public void debanPlayer_KO() {
+    public void debanPlayer_notFound() {
         when(playerRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class, () -> playerService.debanPlayer(99L));
