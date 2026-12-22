@@ -4,6 +4,7 @@ import fr.info.orleans.projetinfo.game.model.Signalement;
 import fr.info.orleans.projetinfo.game.repository.SignalementRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import fr.info.orleans.projetinfo.game.exceptions.RessourceIntrouvableException;
 
 import java.util.List;
 
@@ -26,7 +27,7 @@ public class SignalementController {
     @PutMapping("/{id}/traiter")
     public ResponseEntity<Void> traiterSignalement(@PathVariable Long id) {
         Signalement signalement = signalementRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Signalement introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Signalement introuvable"));
         signalement.setTraite(true);
         signalementRepository.save(signalement);
         return ResponseEntity.ok().build();

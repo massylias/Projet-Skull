@@ -2,8 +2,8 @@ package fr.info.orleans.projetinfo.game.services;
 
 import fr.info.orleans.projetinfo.game.dtos.PlayActionRequest;
 import fr.info.orleans.projetinfo.game.dtos.TypeAction;
+import fr.info.orleans.projetinfo.game.exceptions.RessourceIntrouvableException;
 import fr.info.orleans.projetinfo.game.model.*;
-import fr.info.orleans.projetinfo.game.repository.EnchereRepository;
 import fr.info.orleans.projetinfo.game.repository.ParticipationRepository;
 import fr.info.orleans.projetinfo.game.repository.PartieRepository;
 import fr.info.orleans.projetinfo.game.repository.TuileRepository;
@@ -29,7 +29,7 @@ public class IaService {
 
     public PlayActionRequest deciderCoup(Long idPartie, Long idJoueurIa) {
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RuntimeException("Partie introuvable"));
+                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
 
         List<Tuile> toutesTuilesIa = tuileRepository.findByIdPartieAndIdJoueurOrderByPositionAsc(idPartie, idJoueurIa);
         List<Tuile> tuilesPoseesIa = toutesTuilesIa.stream().filter(t -> !t.isFaceCachee()).toList();
@@ -37,7 +37,6 @@ public class IaService {
 
         int enchereActuelle = (partie.getEnchereMax() == null ? 0 : partie.getEnchereMax());
         int totalTuilesPosees = compterTotalTuilesPosees(idPartie);
-
         //  Phase POSE
         if (partie.getPhase() == PhaseDeJeu.POSE) {
             if (tuilesPoseesIa.isEmpty()) {

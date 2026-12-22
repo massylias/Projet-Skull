@@ -40,6 +40,21 @@ public class Partie {
     public Partie() {
     }
 
+    public Partie(int nbJoueurs, int nbIa, Long idCreateur, StatutPartie statut) {
+        this.nbJoueurs = nbJoueurs;
+        this.nbIa = nbIa;
+        this.idCreateur = idCreateur;
+        this.statut = statut;
+    }
+
+    public Partie(Long id, int nbJoueurs, int nbIa, Long idCreateur, StatutPartie statut) {
+        this.id = id;
+        this.nbJoueurs = nbJoueurs;
+        this.nbIa = nbIa;
+        this.idCreateur = idCreateur;
+        this.statut = statut;
+    }
+
     public StatutPartie getStatut() {
         return statut;
     }
