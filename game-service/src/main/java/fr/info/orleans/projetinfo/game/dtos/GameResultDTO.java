@@ -10,6 +10,18 @@ public class GameResultDTO {
     private boolean estVainqueur;
     private LocalDateTime dateFin;
 
+    public GameResultDTO() {
+    }
+
+    public GameResultDTO(Long idPartie, Long idJoueur, int scoreFinal, int tuilesRestantes, boolean estVainqueur, LocalDateTime dateFin) {
+        this.idPartie = idPartie;
+        this.idJoueur = idJoueur;
+        this.scoreFinal = scoreFinal;
+        this.tuilesRestantes = tuilesRestantes;
+        this.estVainqueur = estVainqueur;
+        this.dateFin = dateFin;
+    }
+
     // Getters et Setters
     public Long getIdPartie() { return idPartie; }
     public void setIdPartie(Long idPartie) { this.idPartie = idPartie; }
