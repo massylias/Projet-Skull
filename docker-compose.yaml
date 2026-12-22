@@ -63,6 +63,8 @@ services:
       SPRING_DATASOURCE_USERNAME: skull
       SPRING_DATASOURCE_PASSWORD: skull
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+      LADDER_SERVICE_URL: http://ladder-service:8080
     networks:
       - skull-network
     restart: unless-stopped
