@@ -1,3 +1,4 @@
+
 <%--
   Created by IntelliJ IDEA.
   User: onaho
@@ -25,11 +26,19 @@
             <p style="color:green;">${success}</p>
         </c:if>
 
-        <form action="/history" method="get" style="margin-bottom:1.5rem;">
+        <form action="/history" method="get" style="margin-bottom:1rem;">
             <label>ID Joueur :</label>
             <input type="number" name="playerId" value="${targetPlayerId}" min="1" required style="width:90px;">
             <button type="submit">Consulter</button>
         </form>
+
+        <c:if test="${not empty targetPlayerId}">
+            <form action="/history/delete" method="post" style="margin-bottom:1.5rem;"
+                  onsubmit="return confirm('Supprimer tout l\'historique du joueur #${targetPlayerId} ?');">
+                <input type="hidden" name="playerId" value="${targetPlayerId}">
+                <button type="submit">Supprimer l'historique (ADMIN)</button>
+            </form>
+        </c:if>
 
         <c:choose>
             <c:when test="${empty history}">

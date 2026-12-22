@@ -28,6 +28,19 @@ public class LadderWebController {
         this.gameClient = RestClient.builder().baseUrl(gameServiceUrl).build();
     }
 
+    private String resolveBearerToken(HttpSession session) {
+        Object token = session.getAttribute("token");
+        if (token instanceof String jwt && !jwt.isBlank()) {
+            return jwt.startsWith("Bearer ") ? jwt : "Bearer " + jwt;
+        }
+        return null;
+    }
+
+    private RestClient.RequestHeadersSpec<?> withAuth(RestClient.RequestHeadersSpec<?> spec, HttpSession session) {
+        String bearer = resolveBearerToken(session);
+        return bearer != null ? spec.header("Authorization", bearer) : spec;
+    }
+
     private Long resolvePlayerId(Long requestedId, HttpSession session) {
         if (requestedId != null) {
             return requestedId;
@@ -36,13 +49,13 @@ public class LadderWebController {
         if (cachedId instanceof Number num) {
             return num.longValue();
         }
-        String token = (String) session.getAttribute("token");
-        if (token == null) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
             return null;
         }
         Map<?, ?> me = playerClient.get()
                 .uri("/api/players/me")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", bearer)
                 .retrieve()
                 .body(Map.class);
         if (me != null && me.get("id") instanceof Number idNum) {
@@ -56,8 +69,7 @@ public class LadderWebController {
     @GetMapping("/ladder")
     public String ladder(HttpSession session, Model model) {
         try {
-            List<?> ranking = ladderClient.get()
-                    .uri("/api/ladder")
+            List<?> ranking = withAuth(ladderClient.get().uri("/api/ladder"), session)
                     .retrieve()
                     .body(List.class);
             model.addAttribute("ranking", ranking != null ? ranking : Collections.emptyList());
@@ -84,8 +96,7 @@ public class LadderWebController {
         }
 
         try {
-            List<?> hist = ladderClient.get()
-                    .uri("/api/ladder/history/{playerId}", targetId)
+            List<?> hist = withAuth(ladderClient.get().uri("/api/ladder/history/{playerId}", targetId), session)
                     .retrieve()
                     .body(List.class);
             model.addAttribute("history", hist != null ? hist : Collections.emptyList());
@@ -103,14 +114,16 @@ public class LadderWebController {
                                     @RequestParam(required = false) Long targetPlayerId,
                                     HttpSession session,
                                     Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueurSignaleur = resolvePlayerId(null, session);
-        if (idJoueurSignaleur == null) {
+        if (bearer == null || idJoueurSignaleur == null) {
             return "redirect:/login";
         }
         try {
             gameClient.post()
                     .uri("/api/games/{id}/report?idJoueurSignaleur={sig}&idJoueurSignale={cible}&raison={raison}",
                             idPartie, idJoueurSignaleur, idJoueurSignale, raison)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .toBodilessEntity();
             model.addAttribute("success", "Signalement envoyé pour la partie #" + idPartie + ".");
@@ -118,5 +131,26 @@ public class LadderWebController {
             model.addAttribute("error", "Erreur lors du signalement : " + e.getMessage());
         }
         return history(targetPlayerId, session, model);
+    }
+
+    @PostMapping("/history/delete")
+    public String deleteHistory(@RequestParam Long playerId,
+                                HttpSession session,
+                                Model model) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
+            return "redirect:/login";
+        }
+        try {
+            ladderClient.delete()
+                    .uri("/api/ladder/history/{playerId}", playerId)
+                    .header("Authorization", bearer)
+                    .retrieve()
+                    .toBodilessEntity();
+            model.addAttribute("success", "Historique du joueur #" + playerId + " supprimé.");
+        } catch (Exception e) {
+            model.addAttribute("error", "Impossible de supprimer l'historique (droits ADMIN requis) : " + e.getMessage());
+        }
+        return history(playerId, session, model);
     }
 }
