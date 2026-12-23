@@ -40,7 +40,7 @@ public class LadderServiceImplTest {
 
     @Test
     // Doit enregistrer un résultat de partie s'il n'existe pas déjà
-    public void recordGameResultOK() {
+    public void recordGameResult_success() {
         when(historiqueRepository.existsByIdPartieAndIdJoueur(10L, 1L)).thenReturn(false);
 
         ladderService.recordGameResult(resultatTest);
@@ -50,7 +50,7 @@ public class LadderServiceImplTest {
 
     @Test
     // Doit lever une exception 409 si le résultat existe déjà pour ce joueur et cette partie
-    public void recordGameResultKO() {
+    public void recordGameResult_alreadyExists() {
         when(historiqueRepository.existsByIdPartieAndIdJoueur(10L, 1L)).thenReturn(true);
 
         assertThrows(ResponseStatusException.class, () -> ladderService.recordGameResult(resultatTest));
@@ -59,7 +59,7 @@ public class LadderServiceImplTest {
 
     @Test
     // Doit calculer et trier le classement des joueurs
-    public void getLeaderboardOK() {
+    public void getLeaderboard_returnsList() {
         Historique h1 = new Historique(100, 0, true, 1L, 10L, LocalDateTime.now());
         Historique h2 = new Historique(50, 2, false, 2L, 10L, LocalDateTime.now());
         Historique h3 = new Historique(120, 0, true, 1L, 11L, LocalDateTime.now());
@@ -77,7 +77,7 @@ public class LadderServiceImplTest {
 
     @Test
     // Doit retourner l'historique regroupé par partie pour un joueur
-    public void getPlayerHistoryOK() {
+    public void getPlayerHistory_found() {
         Historique hJoueur = new Historique(100, 0, true, 1L, 10L, LocalDateTime.now());
         Historique hAdversaire = new Historique(40, 3, false, 2L, 10L, LocalDateTime.now());
 
@@ -93,7 +93,7 @@ public class LadderServiceImplTest {
 
     @Test
     // Doit retourner une liste vide si le joueur n'a aucune partie
-    public void getPlayerHistoryKO() {
+    public void getPlayerHistory_empty() {
         when(historiqueRepository.findByIdJoueur(99L)).thenReturn(List.of());
 
         List<GameHistoryDTO> result = ladderService.getPlayerHistory(99L);
@@ -101,9 +101,9 @@ public class LadderServiceImplTest {
         assertTrue(result.isEmpty());
     }
 
-    // Doit déléguer la suppression de l'historique au repository
     @Test
-    void deletePlayerHistory_callsRepository() {
+    // Doit déléguer la suppression de l'historique au repository
+    void deletePlayerHistory_success() {
         Long playerId = 1L;
 
         ladderService.deletePlayerHistory(playerId);
