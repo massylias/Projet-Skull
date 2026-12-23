@@ -282,4 +282,85 @@ public class MarketServiceImplTest {
         verify(apparenceRepository).findAllById(List.of());
         verifyNoMoreInteractions(apparenceRepository, transactionRepository, possessionRepository);
     }
+
+    // "doit Creer Apparence"
+    @Test
+    public void creerApparence_() {
+        ApparenceDTO input = new ApparenceDTO(null, "Crâne Rubis", 200.0, "crane-rubis.png", "Apparence rubis");
+        Apparence saved = new Apparence("Crâne Rubis", 200.0, "crane-rubis.png", "Apparence rubis");
+        saved.setId(2L);
+
+        when(apparenceRepository.save(any(Apparence.class))).thenReturn(saved);
+
+        ApparenceDTO result = marketService.creerApparence(input);
+
+        assertEquals(2L, result.getId());
+        assertEquals("Crâne Rubis", result.getNom());
+        assertEquals(200.0, result.getPrix());
+        assertEquals("crane-rubis.png", result.getImage());
+        verify(apparenceRepository).save(any(Apparence.class));
+        verifyNoMoreInteractions(apparenceRepository, transactionRepository, possessionRepository);
+    }
+
+    // "doit Supprimer Apparence Et Dependances"
+    @Test
+    public void supprimerApparence_() {
+        when(apparenceRepository.existsById(1L)).thenReturn(true);
+
+        marketService.supprimerApparence(1L);
+
+        verify(apparenceRepository).existsById(1L);
+        verify(possessionRepository).deleteByIdApparence(1L);
+        verify(transactionRepository).deleteByIdApparence(1L);
+        verify(apparenceRepository).deleteById(1L);
+        verifyNoMoreInteractions(apparenceRepository, transactionRepository, possessionRepository);
+    }
+
+    // "doit Lever NotFound Suppression"
+    @Test
+    public void supprimerApparence_inexistante_() {
+        when(apparenceRepository.existsById(999L)).thenReturn(false);
+
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> marketService.supprimerApparence(999L));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(apparenceRepository).existsById(999L);
+        verify(possessionRepository, never()).deleteByIdApparence(any());
+        verify(transactionRepository, never()).deleteByIdApparence(any());
+        verify(apparenceRepository, never()).deleteById(any());
+        verifyNoMoreInteractions(apparenceRepository, transactionRepository, possessionRepository);
+    }
+
+    // "doit Retirer Apparence Possedee"
+    @Test
+    public void retirerApparence_() {
+        Long idJoueur = 1L;
+        Long idApparence = 1L;
+        when(possessionRepository.existsByIdJoueurAndIdApparence(idJoueur, idApparence)).thenReturn(true);
+
+        marketService.retirerApparence(idJoueur, idApparence);
+
+        verify(possessionRepository).existsByIdJoueurAndIdApparence(idJoueur, idApparence);
+        verify(possessionRepository).deleteByIdJoueurAndIdApparence(idJoueur, idApparence);
+        verifyNoMoreInteractions(apparenceRepository, transactionRepository, possessionRepository);
+    }
+
+    // "doit Lever NotFound Retrait"
+    @Test
+    public void retirerApparence_nonPossedee_() {
+        Long idJoueur = 1L;
+        Long idApparence = 1L;
+        when(possessionRepository.existsByIdJoueurAndIdApparence(idJoueur, idApparence)).thenReturn(false);
+
+        ResponseStatusException ex = assertThrows(
+                ResponseStatusException.class,
+                () -> marketService.retirerApparence(idJoueur, idApparence));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
+        verify(possessionRepository).existsByIdJoueurAndIdApparence(idJoueur, idApparence);
+        verify(possessionRepository, never()).deleteByIdJoueurAndIdApparence(any(), any());
+        verifyNoMoreInteractions(apparenceRepository, transactionRepository, possessionRepository);
+    }
 }

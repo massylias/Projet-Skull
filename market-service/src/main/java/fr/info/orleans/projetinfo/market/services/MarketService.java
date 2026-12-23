@@ -11,4 +11,10 @@ public interface MarketService {
     TransactionDTO initierAchat(Long idJoueur, Long idApparence);
     TransactionDTO acheterApparence(Long idJoueur, AchatRequest request);
     List<ApparenceDTO> getMesApparences(Long idJoueur);
+
+    ApparenceDTO creerApparence(ApparenceDTO dto);
+
+    void supprimerApparence(Long id);
+
+    void retirerApparence(Long idJoueur, Long idApparence);
 }

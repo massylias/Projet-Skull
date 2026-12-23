@@ -27,8 +27,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -189,5 +188,83 @@ public class MarketControllerTest {
     public void testGetMesApparencesKOParamManquant() throws Exception {
         mockMvc.perform(get("/api/market/mes-apparences"))
                 .andExpect(status().isBadRequest());
+    }
+
+    // POST /api/market/apparences (ADMIN)
+
+    @Test
+    @WithMockUser(username = "admin@projet-skull.com", roles = "ADMIN")
+    public void testCreerApparenceOK() throws Exception {
+        ApparenceDTO dto = new ApparenceDTO(2L, "Crâne Rubis", 200.0, "crane-rubis.png", "Apparence rubis");
+        doReturn(dto).when(marketService).creerApparence(any(ApparenceDTO.class));
+
+        mockMvc.perform(post("/api/market/apparences")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"Crâne Rubis\",\"prix\":200.0,\"image\":\"crane-rubis.png\",\"description\":\"Apparence rubis\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(2))
+                .andExpect(jsonPath("$.nom").value("Crâne Rubis"));
+    }
+
+    @Test
+    @WithMockUser(username = "test@projet-skull.com", roles = "USER")
+    public void testCreerApparenceKOForbiddenUser() throws Exception {
+        mockMvc.perform(post("/api/market/apparences")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\":\"Crâne Rubis\",\"prix\":200.0,\"image\":\"crane-rubis.png\",\"description\":\"Apparence rubis\"}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(marketService);
+    }
+
+    // DELETE /api/market/apparences/{id} (ADMIN)
+
+    @Test
+    @WithMockUser(username = "admin@projet-skull.com", roles = "ADMIN")
+    public void testSupprimerApparenceOK() throws Exception {
+        mockMvc.perform(delete("/api/market/apparences/1"))
+                .andExpect(status().isNoContent());
+
+        verify(marketService).supprimerApparence(1L);
+    }
+
+    @Test
+    @WithMockUser(username = "test@projet-skull.com", roles = "USER")
+    public void testSupprimerApparenceKOForbiddenUser() throws Exception {
+        mockMvc.perform(delete("/api/market/apparences/1"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(marketService);
+    }
+
+    @Test
+    @WithMockUser(username = "admin@projet-skull.com", roles = "ADMIN")
+    public void testSupprimerApparenceKONotFound() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Apparence introuvable"))
+                .when(marketService).supprimerApparence(999L);
+
+        mockMvc.perform(delete("/api/market/apparences/999"))
+                .andExpect(status().isNotFound());
+    }
+
+    // DELETE /api/market/mes-apparences/{idApparence}
+
+    @Test
+    @WithMockUser(username = "test@projet-skull.com", roles = "USER")
+    public void testRetirerApparenceOK() throws Exception {
+        mockMvc.perform(delete("/api/market/mes-apparences/1")
+                        .param("idJoueur", "1"))
+                .andExpect(status().isNoContent());
+
+        verify(marketService).retirerApparence(1L, 1L);
+    }
+
+    @Test
+    @WithMockUser(username = "test@projet-skull.com", roles = "USER")
+    public void testRetirerApparenceKONotFound() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Apparence non possédée"))
+                .when(marketService).retirerApparence(1L, 1L);
+
+        mockMvc.perform(delete("/api/market/mes-apparences/1")
+                        .param("idJoueur", "1"))
+                .andExpect(status().isNotFound());
     }
 }

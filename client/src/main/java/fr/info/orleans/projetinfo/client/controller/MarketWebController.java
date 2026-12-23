@@ -89,10 +89,13 @@ public class MarketWebController {
                 } catch (Exception ignored) {
                     model.addAttribute("ownedItems", Collections.emptyList());
                 }
+            } else {
+                model.addAttribute("ownedItems", Collections.emptyList());
             }
         } catch (Exception e) {
             model.addAttribute("error", "Impossible de charger la boutique : " + e.getMessage());
             model.addAttribute("items", Collections.emptyList());
+            model.addAttribute("ownedItems", Collections.emptyList());
         }
         return "market";
     }
@@ -129,16 +132,90 @@ public class MarketWebController {
         }
         try {
             Long playerId = getCurrentPlayerId(session);
-            marketClient.post()
+            Map<?, ?> tx = marketClient.post()
                     .uri("/api/market/acheter?idJoueur={idJoueur}", playerId)
                     .header("Authorization", bearer)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of("idApparence", idApparence, "reponse", reponse))
                     .retrieve()
                     .body(Map.class);
-            model.addAttribute("success", "Apparence achetée avec succès !");
+            if (tx != null && "VALIDEE".equals(String.valueOf(tx.get("statut")))) {
+                model.addAttribute("success", "Apparence achetée avec succès !");
+            } else {
+                model.addAttribute("error", "Mauvaise réponse, la transaction a échoué.");
+            }
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la validation de l'achat : " + e.getMessage());
+        }
+        return market(session, model);
+    }
+
+    @PostMapping("/market/apparences")
+    public String creerApparence(@RequestParam String nom,
+                                 @RequestParam Double prix,
+                                 @RequestParam String image,
+                                 @RequestParam(required = false, defaultValue = "") String description,
+                                 HttpSession session,
+                                 Model model) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
+            return "redirect:/login";
+        }
+        try {
+            marketClient.post()
+                    .uri("/api/market/apparences")
+                    .header("Authorization", bearer)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of(
+                            "nom", nom,
+                            "prix", prix,
+                            "image", image,
+                            "description", description
+                    ))
+                    .retrieve()
+                    .toBodilessEntity();
+            model.addAttribute("success", "Apparence créée avec succès.");
+        } catch (Exception e) {
+            model.addAttribute("error", "Impossible de créer l'apparence (droits ADMIN requis) : " + e.getMessage());
+        }
+        return market(session, model);
+    }
+
+    @PostMapping("/market/apparences/{id}/delete")
+    public String supprimerApparence(@PathVariable Long id, HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
+            return "redirect:/login";
+        }
+        try {
+            marketClient.delete()
+                    .uri("/api/market/apparences/{id}", id)
+                    .header("Authorization", bearer)
+                    .retrieve()
+                    .toBodilessEntity();
+            model.addAttribute("success", "Apparence supprimée du catalogue.");
+        } catch (Exception e) {
+            model.addAttribute("error", "Impossible de supprimer l'apparence (droits ADMIN requis) : " + e.getMessage());
+        }
+        return market(session, model);
+    }
+
+    @PostMapping("/market/mes-apparences/{id}/retirer")
+    public String retirerApparence(@PathVariable Long id, HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
+        if (bearer == null) {
+            return "redirect:/login";
+        }
+        try {
+            Long playerId = getCurrentPlayerId(session);
+            marketClient.delete()
+                    .uri("/api/market/mes-apparences/{idApparence}?idJoueur={idJoueur}", id, playerId)
+                    .header("Authorization", bearer)
+                    .retrieve()
+                    .toBodilessEntity();
+            model.addAttribute("success", "Apparence retirée de votre inventaire.");
+        } catch (Exception e) {
+            model.addAttribute("error", "Erreur lors du retrait de l'apparence : " + e.getMessage());
         }
         return market(session, model);
     }
