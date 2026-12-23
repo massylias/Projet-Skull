@@ -110,6 +110,10 @@ Le projet utilise **Spring Boot 3.2.4** avec les dépendances Maven suivantes, c
 - **Artifact** : `spring-boot-starter-test`
 - **Rôle** : Fournit les outils de test (JUnit 5, Mockito, MockMvc, AssertJ) pour les tests unitaires et d'intégration.
 
+### Tomcat Embed Jasper & JSTL
+- **Artifacts** : `tomcat-embed-jasper`, `jakarta.servlet.jsp.jstl-api`, `jakarta.servlet.jsp.jstl`
+- **Rôle** : Permet de compiler et d'afficher les vues JSP (`src/main/webapp/WEB-INF/jsp/...`) avec les balises JSTL (`<c:if>`, `<c:forEach>`, `<c:choose>`), ainsi que les ressources statiques (`/css/skull.css`).
+
 
 ### Pour tester PlayerService 
 
@@ -130,3 +134,15 @@ Utilisation de Swagger afin de tester la récupération du classement général,
 
 **Adresse utilisé** : http://localhost:8083/swagger-ui/index.html#/
 
+
+### Pour tester MarketService 
+
+Utilisation de Swagger pour tester la consultation du catalogue d'apparences, les apparences possédées par un joueur, l'initiation et la validation d'achat :
+
+**Adresse utilisée** : http://localhost:8084/swagger-ui/index.html#/
+
+
+### Client Web JSP
+Une fois les microservices démarrés, l'interface web permet de parcourir l'ensemble des fonctionnalités (authentification, profil, lobby, partie, classement, boutique et historique avec propagation automatique du JWT `Bearer` depuis la session) :
+
+**Pages principales** : `/login`, `/register`, `/profil`, `/lobby`, `/ladder`, `/market`, `/history`
