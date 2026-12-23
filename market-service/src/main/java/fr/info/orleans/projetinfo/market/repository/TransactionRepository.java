@@ -14,4 +14,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
     List<Transaction> findByIdJoueur(Long idJoueur);
 
     Optional<Transaction> findByIdJoueurAndIdApparenceAndStatut(Long idJoueur, Long idApparence, StatutTransaction statut);
+
+    void deleteByIdApparence(Long idApparence);
 }

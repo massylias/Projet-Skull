@@ -5,13 +5,10 @@ import fr.info.orleans.projetinfo.market.dtos.ApparenceDTO;
 import fr.info.orleans.projetinfo.market.dtos.TransactionDTO;
 import fr.info.orleans.projetinfo.market.services.MarketService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -48,5 +45,27 @@ public class MarketController {
     @GetMapping("/mes-apparences")
     public ResponseEntity<List<ApparenceDTO>> getMesApparences(@RequestParam Long idJoueur) {
         return ResponseEntity.ok(marketService.getMesApparences(idJoueur));
+    }
+    // Créer une apparence (ADMIN)
+    @PostMapping("/apparences")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApparenceDTO> creerApparence(@RequestBody @Valid ApparenceDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(marketService.creerApparence(dto));
+    }
+
+    // Supprimer une apparence du catalogue (ADMIN)
+    @DeleteMapping("/apparences/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> supprimerApparence(@PathVariable Long id) {
+        marketService.supprimerApparence(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Retirer une apparence de son inventaire (USER)
+    @DeleteMapping("/mes-apparences/{idApparence}")
+    public ResponseEntity<Void> retirerApparence(@RequestParam Long idJoueur,
+                                                 @PathVariable Long idApparence) {
+        marketService.retirerApparence(idJoueur, idApparence);
+        return ResponseEntity.noContent().build();
     }
 }

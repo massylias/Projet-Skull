@@ -11,6 +11,7 @@ import fr.info.orleans.projetinfo.market.repository.ApparenceRepository;
 import fr.info.orleans.projetinfo.market.repository.PossessionRepository;
 import fr.info.orleans.projetinfo.market.repository.TransactionRepository;
 import fr.info.orleans.projetinfo.market.services.MarketService;
+import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -103,6 +104,38 @@ public class MarketServiceImpl implements MarketService {
         return apparenceRepository.findAllById(ids).stream()
                 .map(this::toDTO)
                 .toList();
+    }
+
+    @Override
+    public ApparenceDTO creerApparence(ApparenceDTO dto) {
+        Apparence apparence = new Apparence(
+                dto.getNom(),
+                dto.getPrix(),
+                dto.getImage(),
+                dto.getDescription()
+        );
+        return toDTO(apparenceRepository.save(apparence));
+    }
+
+    @Override
+    @Transactional
+    public void supprimerApparence(Long id) {
+        if (!apparenceRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Apparence introuvable");
+        }
+        // Ordre important pour éviter les erreurs de clés étrangères
+        possessionRepository.deleteByIdApparence(id);
+        transactionRepository.deleteByIdApparence(id);
+        apparenceRepository.deleteById(id);
+    }
+
+    @Override
+    @Transactional
+    public void retirerApparence(Long idJoueur, Long idApparence) {
+        if (!possessionRepository.existsByIdJoueurAndIdApparence(idJoueur, idApparence)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Apparence non possédée");
+        }
+        possessionRepository.deleteByIdJoueurAndIdApparence(idJoueur, idApparence);
     }
 
     private ApparenceDTO toDTO(Apparence a) {

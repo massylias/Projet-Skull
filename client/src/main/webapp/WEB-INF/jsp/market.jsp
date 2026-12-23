@@ -46,6 +46,17 @@
                     </section>
                 </c:if>
 
+                <section class="card card-accent">
+                    <h2>Ajouter une apparence (réservé aux ADMIN)</h2>
+                    <form action="/market/apparences" method="post" class="form-row" style="flex-wrap:wrap; gap:0.75rem;">
+                        <input type="text" name="nom" placeholder="Nom (ex. Crâne Rubis)" required style="flex:1; min-width:180px;">
+                        <input type="number" name="prix" step="0.01" min="0" placeholder="Prix" required style="width:130px;">
+                        <input type="text" name="image" placeholder="Image (ex. crane-rubis.png)" required style="flex:1; min-width:180px;">
+                        <input type="text" name="description" placeholder="Description" style="flex:2; min-width:220px;">
+                        <button type="submit" class="btn btn-gold">Créer</button>
+                    </form>
+                </section>
+
                 <section class="card">
                     <h2>Mes apparences</h2>
                     <c:choose>
@@ -55,13 +66,19 @@
                         <c:otherwise>
                             <div class="grid-cards">
                                 <c:forEach var="owned" items="${ownedItems}">
-                                    <div class="card card-owned" style="margin:0;">
+                                    <div class="card card-owned" style="margin:0; display:flex; flex-direction:column;">
                                         <span class="badge badge-ok">Possédée</span>
                                         <h3 style="margin-top:0.5rem;">${owned.nom}</h3>
-                                        <p class="muted">${owned.description}</p>
+                                        <p class="muted" style="flex:1;">${owned.description}</p>
                                         <c:if test="${not empty owned.image}">
                                             <p class="muted" style="font-size:0.85rem;">Illustration : ${owned.image}</p>
                                         </c:if>
+                                        <form action="/market/mes-apparences/${owned.id}/retirer"
+                                              method="post"
+                                              style="margin-top:0.75rem;"
+                                              onsubmit="return confirm('Retirer cette apparence de votre inventaire ?');">
+                                            <button type="submit" class="btn btn-ghost" style="width:100%;">Retirer</button>
+                                        </form>
                                     </div>
                                 </c:forEach>
                             </div>
@@ -82,8 +99,17 @@
                                         <span class="badge badge-gold">${item.prix} crédits</span>
                                         <h3 style="margin-top:0.55rem;">${item.nom}</h3>
                                         <p class="muted" style="flex:1;">${item.description}</p>
+                                        <c:if test="${not empty item.image}">
+                                            <p class="muted" style="font-size:0.85rem;">Illustration : ${item.image}</p>
+                                        </c:if>
                                         <form action="/market/initier/${item.id}" method="post" style="margin-top:0.75rem;">
                                             <button type="submit" class="btn btn-gold" style="width:100%;">Initier l'achat</button>
+                                        </form>
+                                        <form action="/market/apparences/${item.id}/delete"
+                                              method="post"
+                                              style="margin-top:0.5rem;"
+                                              onsubmit="return confirm('Supprimer cette apparence ainsi que ses transactions et possessions associées ?');">
+                                            <button type="submit" class="btn btn-ghost" style="width:100%;">Supprimer (ADMIN)</button>
                                         </form>
                                     </div>
                                 </c:forEach>
