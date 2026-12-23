@@ -228,17 +228,16 @@ class TestGameService {
     {
         when(partieRepository.findById(1L)).thenReturn(Optional.empty());
         assertThrows(RessourceIntrouvableException.class,
-                () -> gameService.startGame(1L));
+                () -> gameService.startGame(1L, 5L));
         verify(participationRepository, never()).countByIdPartie(1L);
     }
 
     @Test
-    public void testStartGamePartieDejaCommencee()
-    {
+    public void testStartGamePartieDejaCommencee() {
         Partie partie = new Partie(4, 1, 5L, StatutPartie.EN_COURS);
         when(partieRepository.findById(1L)).thenReturn(Optional.of(partie));
         assertThrows(ConflitException.class,
-                () -> gameService.startGame(1L));
+                () -> gameService.startGame(1L, 5L));
         verify(participationRepository, never()).countByIdPartie(1L);
     }
 
@@ -249,7 +248,7 @@ class TestGameService {
         when(partieRepository.findById(1L)).thenReturn(Optional.of(partie));
         when(participationRepository.countByIdPartie(1L)).thenReturn(1L);
         assertThrows(RequeteInvalideException.class,
-                () -> gameService.startGame(1L));
+                () -> gameService.startGame(1L, 5L));
         verify(participationRepository, never()).countByIdPartieAndEstIaTrue(1L);
     }
 
@@ -267,7 +266,7 @@ class TestGameService {
         when(participationRepository.countByIdPartie(1L)).thenReturn(2L);
         when(participationRepository.countByIdPartieAndEstIaTrue(1L)).thenReturn(0L);
         when(participationRepository.findByIdPartieOrderByPositionAsc(1L)).thenReturn(List.of(p1, p2));
-        gameService.startGame(1L);
+        gameService.startGame(1L, 5L);
         assertEquals(StatutPartie.EN_COURS, partie.getStatut());
         assertEquals(PhaseDeJeu.POSE, partie.getPhase());
         assertEquals(1, partie.getMancheCourante());
