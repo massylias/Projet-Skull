@@ -36,11 +36,6 @@ public class GameWebController {
         return null;
     }
 
-    private RestClient.RequestHeadersSpec<?> withAuth(RestClient.RequestHeadersSpec<?> spec, HttpSession session) {
-        String bearer = resolveBearerToken(session);
-        return bearer != null ? spec.header("Authorization", bearer) : spec;
-    }
-
     private Long getCurrentPlayerId(HttpSession session) {
         Object cachedId = session.getAttribute("playerId");
         if (cachedId instanceof Number num) {
@@ -65,8 +60,20 @@ public class GameWebController {
 
     @GetMapping("/lobby")
     public String lobby(HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
+        model.addAttribute("email", session.getAttribute("email"));
+        model.addAttribute("playerId", getCurrentPlayerId(session));
+
+        if (bearer == null) {
+            model.addAttribute("error", "Connectez-vous pour consulter le lobby et rejoindre une partie.");
+            model.addAttribute("games", Collections.emptyList());
+            return "lobby";
+        }
+
         try {
-            List<?> games = withAuth(gameClient.get().uri("/api/games"), session)
+            List<?> games = gameClient.get()
+                    .uri("/api/games")
+                    .header("Authorization", bearer)
                     .retrieve()
                     .body(List.class);
             model.addAttribute("games", games != null ? games : Collections.emptyList());
@@ -74,8 +81,6 @@ public class GameWebController {
             model.addAttribute("error", "Impossible de charger les parties : " + e.getMessage());
             model.addAttribute("games", Collections.emptyList());
         }
-        model.addAttribute("email", session.getAttribute("email"));
-        model.addAttribute("playerId", getCurrentPlayerId(session));
         return "lobby";
     }
 
@@ -141,22 +146,33 @@ public class GameWebController {
 
     @GetMapping("/partie/{id}")
     public String partie(@PathVariable Long id, HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
         Long idJoueur = getCurrentPlayerId(session);
+        model.addAttribute("gameId", id);
+        model.addAttribute("playerId", idJoueur);
+        model.addAttribute("email", session.getAttribute("email"));
+
+        if (bearer == null) {
+            model.addAttribute("error", "Connectez-vous pour accéder à cette partie.");
+            return "partie";
+        }
+
         try {
             Map<?, ?> gameState = (idJoueur != null)
-                    ? withAuth(gameClient.get().uri("/api/games/{id}?idJoueur={idJoueur}", id, idJoueur), session)
+                    ? gameClient.get()
+                    .uri("/api/games/{id}?idJoueur={idJoueur}", id, idJoueur)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .body(Map.class)
-                    : withAuth(gameClient.get().uri("/api/games/{id}", id), session)
+                    : gameClient.get()
+                    .uri("/api/games/{id}", id)
+                    .header("Authorization", bearer)
                     .retrieve()
                     .body(Map.class);
             model.addAttribute("game", gameState);
         } catch (Exception e) {
             model.addAttribute("error", "Partie introuvable : " + e.getMessage());
         }
-        model.addAttribute("gameId", id);
-        model.addAttribute("playerId", idJoueur);
-        model.addAttribute("email", session.getAttribute("email"));
         return "partie";
     }
 
