@@ -35,11 +35,6 @@ public class MarketWebController {
         return null;
     }
 
-    private RestClient.RequestHeadersSpec<?> withAuth(RestClient.RequestHeadersSpec<?> spec, HttpSession session) {
-        String bearer = resolveBearerToken(session);
-        return bearer != null ? spec.header("Authorization", bearer) : spec;
-    }
-
     private Long getCurrentPlayerId(HttpSession session) {
         Object cachedId = session.getAttribute("playerId");
         if (cachedId instanceof Number num) {
@@ -64,8 +59,20 @@ public class MarketWebController {
 
     @GetMapping("/market")
     public String market(HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
+        model.addAttribute("email", session.getAttribute("email"));
+
+        if (bearer == null) {
+            model.addAttribute("error", "Connectez-vous pour accéder à la boutique.");
+            model.addAttribute("items", Collections.emptyList());
+            model.addAttribute("ownedItems", Collections.emptyList());
+            return "market";
+        }
+
         try {
-            List<?> items = withAuth(marketClient.get().uri("/api/market/apparences"), session)
+            List<?> items = marketClient.get()
+                    .uri("/api/market/apparences")
+                    .header("Authorization", bearer)
                     .retrieve()
                     .body(List.class);
             model.addAttribute("items", items != null ? items : Collections.emptyList());
@@ -73,10 +80,11 @@ public class MarketWebController {
             Long playerId = getCurrentPlayerId(session);
             if (playerId != null) {
                 try {
-                    List<?> owned = withAuth(
-                            marketClient.get().uri("/api/market/mes-apparences?idJoueur={idJoueur}", playerId),
-                            session
-                    ).retrieve().body(List.class);
+                    List<?> owned = marketClient.get()
+                            .uri("/api/market/mes-apparences?idJoueur={idJoueur}", playerId)
+                            .header("Authorization", bearer)
+                            .retrieve()
+                            .body(List.class);
                     model.addAttribute("ownedItems", owned != null ? owned : Collections.emptyList());
                 } catch (Exception ignored) {
                     model.addAttribute("ownedItems", Collections.emptyList());
@@ -86,7 +94,6 @@ public class MarketWebController {
             model.addAttribute("error", "Impossible de charger la boutique : " + e.getMessage());
             model.addAttribute("items", Collections.emptyList());
         }
-        model.addAttribute("email", session.getAttribute("email"));
         return "market";
     }
 

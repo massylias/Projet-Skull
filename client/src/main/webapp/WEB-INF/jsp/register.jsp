@@ -8,23 +8,28 @@
 </head>
 <body>
     <%@ include file="header.jspf" %>
-    <main style="padding:2rem; max-width:400px;">
-        <h1>Inscription</h1>
-        <c:if test="${not empty error}">
-            <p style="color:red;">${error}</p>
-        </c:if>
-        <form action="/register" method="post">
-            <div style="margin-bottom:0.75rem;">
-                <label>Email :</label><br>
-                <input type="email" name="email" required style="width:100%;">
-            </div>
-            <div style="margin-bottom:0.75rem;">
-                <label>Mot de passe (8 caractères min.) :</label><br>
-                <input type="password" name="password" minlength="8" required style="width:100%;">
-            </div>
-            <button type="submit">Créer le compte</button>
-        </form>
-        <p><a href="/login">Déjà un compte ? Se connecter</a></p>
+    <main class="container-sm">
+        <div class="card">
+            <h1>Inscription</h1>
+            <p class="muted" style="margin-top:0.25rem;">Créez votre compte joueur.</p>
+            <c:if test="${not empty error}">
+                <div class="alert alert-error">${error}</div>
+            </c:if>
+            <form action="/register" method="post">
+                <div class="field">
+                    <label>Email</label>
+                    <input type="email" name="email" required style="width:100%;">
+                </div>
+                <div class="field">
+                    <label>Mot de passe (8 caractères min.)</label>
+                    <input type="password" name="password" minlength="8" required style="width:100%;">
+                </div>
+                <button type="submit" class="btn btn-emerald" style="width:100%;">Créer le compte</button>
+            </form>
+            <p class="muted" style="margin-top:1rem; margin-bottom:0;">
+                Déjà un compte ? <a href="/login">Se connecter</a>
+            </p>
+        </div>
     </main>
 </body>
 </html>

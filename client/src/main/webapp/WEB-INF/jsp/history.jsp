@@ -1,11 +1,3 @@
-
-<%--
-  Created by IntelliJ IDEA.
-  User: onaho
-  Date: 17/12/2026
-  Time: 21:49
-  To change this template use File | Settings | File Templates.
---%>
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
@@ -16,67 +8,78 @@
 </head>
 <body>
     <%@ include file="header.jspf" %>
-    <main style="padding:2rem;">
-        <h1>Historique des parties</h1>
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1>Historique des parties</h1>
+                <p class="muted" style="margin:0.2rem 0 0;">Consultez les résultats passés ou supprimez l'historique (ADMIN).</p>
+            </div>
+        </div>
 
         <c:if test="${not empty error}">
-            <p style="color:red;">${error}</p>
+            <div class="alert alert-error">${error}</div>
         </c:if>
         <c:if test="${not empty success}">
-            <p style="color:green;">${success}</p>
+            <div class="alert alert-success">${success}</div>
         </c:if>
 
-        <form action="/history" method="get" style="margin-bottom:1rem;">
-            <label>ID Joueur :</label>
-            <input type="number" name="playerId" value="${targetPlayerId}" min="1" required style="width:90px;">
-            <button type="submit">Consulter</button>
-        </form>
+        <div class="card">
+            <div class="form-row">
+                <form action="/history" method="get" class="form-row" style="margin:0;">
+                    <label>ID Joueur</label>
+                    <input type="number" name="playerId" value="${targetPlayerId}" min="1" required style="width:110px;">
+                    <button type="submit" class="btn btn-indigo">Consulter</button>
+                </form>
 
-        <c:if test="${not empty targetPlayerId}">
-            <form action="/history/delete" method="post" style="margin-bottom:1.5rem;"
-                  onsubmit="return confirm('Supprimer tout l\'historique du joueur #${targetPlayerId} ?');">
-                <input type="hidden" name="playerId" value="${targetPlayerId}">
-                <button type="submit">Supprimer l'historique (ADMIN)</button>
-            </form>
-        </c:if>
+                <c:if test="${not empty targetPlayerId}">
+                    <form action="/history/delete" method="post" style="margin:0; margin-left:auto;"
+                          onsubmit="return confirm('Supprimer tout l\'historique du joueur #${targetPlayerId} ?');">
+                        <input type="hidden" name="playerId" value="${targetPlayerId}">
+                        <button type="submit" class="btn btn-rose">Supprimer l'historique (ADMIN)</button>
+                    </form>
+                </c:if>
+            </div>
+        </div>
 
         <c:choose>
             <c:when test="${empty history}">
-                <p>Aucune partie enregistrée dans l'historique pour ce joueur.</p>
+                <div class="card"><p class="muted" style="margin:0;">Aucune partie enregistrée dans l'historique pour ce joueur.</p></div>
             </c:when>
             <c:otherwise>
                 <c:forEach var="gameHist" items="${history}">
-                    <section style="border:1px solid #ccc; padding:1rem; margin-bottom:1.5rem;">
+                    <section class="card">
                         <h2>Partie #${gameHist.idPartie}</h2>
-                        <table border="1" cellpadding="6" cellspacing="0">
-                            <thead>
-                                <tr>
-                                    <th>Joueur ID</th>
-                                    <th>Score final</th>
-                                    <th>Tuiles restantes</th>
-                                    <th>Vainqueur</th>
-                                    <th>Date de fin</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <c:forEach var="res" items="${gameHist.resultats}">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
                                     <tr>
-                                        <td>${res.idJoueur}</td>
-                                        <td>${res.scoreFinal}</td>
-                                        <td>${res.tuilesRestantes}</td>
-                                        <td>${res.estVainqueur ? 'Oui' : 'Non'}</td>
-                                        <td>${res.dateFin}</td>
+                                        <th>Joueur ID</th>
+                                        <th>Score final</th>
+                                        <th>Tuiles restantes</th>
+                                        <th>Vainqueur</th>
+                                        <th>Date de fin</th>
                                     </tr>
-                                </c:forEach>
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    <c:forEach var="res" items="${gameHist.resultats}">
+                                        <tr>
+                                            <td>#${res.idJoueur}</td>
+                                            <td><strong>${res.scoreFinal}</strong></td>
+                                            <td>${res.tuilesRestantes}</td>
+                                            <td><span class="badge ${res.estVainqueur ? 'badge-ok' : 'badge-ko'}">${res.estVainqueur ? 'Oui' : 'Non'}</span></td>
+                                            <td>${res.dateFin}</td>
+                                        </tr>
+                                    </c:forEach>
+                                </tbody>
+                            </table>
+                        </div>
 
-                        <form action="/history/report" method="post" style="margin-top:0.75rem;">
+                        <form action="/history/report" method="post" class="form-row" style="margin-top:0.9rem;">
                             <input type="hidden" name="idPartie" value="${gameHist.idPartie}">
                             <input type="hidden" name="targetPlayerId" value="${targetPlayerId}">
-                            <input type="number" name="idJoueurSignale" placeholder="ID joueur à signaler" min="1" required>
-                            <input type="text" name="raison" placeholder="Motif (suspicion de triche...)" maxlength="255" required>
-                            <button type="submit">Signaler</button>
+                            <input type="number" name="idJoueurSignale" placeholder="ID joueur à signaler" min="1" required style="width:180px;">
+                            <input type="text" name="raison" placeholder="Motif (suspicion de triche...)" maxlength="255" required style="flex:1; min-width:220px;">
+                            <button type="submit" class="btn btn-rose">Signaler</button>
                         </form>
                     </section>
                 </c:forEach>

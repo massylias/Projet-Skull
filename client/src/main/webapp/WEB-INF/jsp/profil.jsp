@@ -7,25 +7,30 @@
     <title>Skull — Profil</title>
 </head>
 <body>
-<%@ include file="header.jspf" %>
-<main style="padding:2rem;">
-    <h1>Mon Profil</h1>
-    <c:if test="${not empty error}">
-        <p style="color:red;">${error}</p>
-    </c:if>
-    <c:if test="${not empty player}">
-        <ul>
-            <li><strong>Email :</strong> ${player.email}</li>
-            <c:if test="${not empty player.role}">
-                <li><strong>Rôle :</strong> ${player.role}</li>
-            </c:if>
-        </ul>
-    </c:if>
-    <p>
-        <a href="/lobby">Accéder au Lobby</a> |
-        <a href="/ladder">Voir le Classement</a> |
-        <a href="/market">Visiter la Boutique</a>
-    </p>
-</main>
+    <%@ include file="header.jspf" %>
+    <main class="container">
+        <div class="page-header">
+            <h1>Mon Profil</h1>
+        </div>
+        <c:if test="${not empty error}">
+            <div class="alert alert-error">${error}</div>
+        </c:if>
+        <c:if test="${not empty player}">
+            <div class="card card-accent">
+                <div class="kpi-strip">
+                    <div class="kpi"><strong>Email :</strong> ${player.email}</div>
+                    <c:if test="${not empty player.role}">
+                        <div class="kpi"><strong>Rôle :</strong> <span class="badge badge-gold">${player.role}</span></div>
+                    </c:if>
+                </div>
+                <div class="form-row">
+                    <a href="/lobby" class="btn btn-gold">Accéder au Lobby</a>
+                    <a href="/ladder" class="btn btn-indigo">Voir le Classement</a>
+                    <a href="/market" class="btn btn-emerald">Visiter la Boutique</a>
+                    <a href="/history" class="btn btn-cyan">Mon Historique</a>
+                </div>
+            </div>
+        </c:if>
+    </main>
 </body>
 </html>

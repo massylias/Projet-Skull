@@ -36,11 +36,6 @@ public class LadderWebController {
         return null;
     }
 
-    private RestClient.RequestHeadersSpec<?> withAuth(RestClient.RequestHeadersSpec<?> spec, HttpSession session) {
-        String bearer = resolveBearerToken(session);
-        return bearer != null ? spec.header("Authorization", bearer) : spec;
-    }
-
     private Long resolvePlayerId(Long requestedId, HttpSession session) {
         if (requestedId != null) {
             return requestedId;
@@ -68,8 +63,19 @@ public class LadderWebController {
 
     @GetMapping("/ladder")
     public String ladder(HttpSession session, Model model) {
+        String bearer = resolveBearerToken(session);
+        model.addAttribute("email", session.getAttribute("email"));
+
+        if (bearer == null) {
+            model.addAttribute("error", "Connectez-vous pour consulter le classement.");
+            model.addAttribute("ranking", Collections.emptyList());
+            return "ladder";
+        }
+
         try {
-            List<?> ranking = withAuth(ladderClient.get().uri("/api/ladder"), session)
+            List<?> ranking = ladderClient.get()
+                    .uri("/api/ladder")
+                    .header("Authorization", bearer)
                     .retrieve()
                     .body(List.class);
             model.addAttribute("ranking", ranking != null ? ranking : Collections.emptyList());
@@ -77,7 +83,6 @@ public class LadderWebController {
             model.addAttribute("error", "Impossible de charger le classement : " + e.getMessage());
             model.addAttribute("ranking", Collections.emptyList());
         }
-        model.addAttribute("email", session.getAttribute("email"));
         return "ladder";
     }
 
@@ -95,10 +100,13 @@ public class LadderWebController {
             return "history";
         }
 
+        String bearer = resolveBearerToken(session);
         try {
-            List<?> hist = withAuth(ladderClient.get().uri("/api/ladder/history/{playerId}", targetId), session)
-                    .retrieve()
-                    .body(List.class);
+            var req = ladderClient.get().uri("/api/ladder/history/{playerId}", targetId);
+            if (bearer != null) {
+                req = req.header("Authorization", bearer);
+            }
+            List<?> hist = req.retrieve().body(List.class);
             model.addAttribute("history", hist != null ? hist : Collections.emptyList());
         } catch (Exception e) {
             model.addAttribute("error", "Impossible de charger l'historique : " + e.getMessage());
