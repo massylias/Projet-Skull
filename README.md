@@ -59,6 +59,13 @@ Pour faciliter les tests, voici les identifiants configurés dans l'environnemen
 - **Lot 3** : MarketService (achat d'apparences par opération mathématique), Interface complète, spécification OpenAPI,  environnement Docker complet, Rapport final.
 
 ---
+## Pour accéder à l'application web Skull : 
+
+- **Adresse** : http://localhost:8080 
+
+- **Prérequis** : Avoir démarré le Docker 
+
+---
 ##  Dépendances du Projet
 
 Le projet utilise **Spring Boot 3.2.4** avec les dépendances Maven suivantes, configurées dans le fichier `pom.xml` :
@@ -122,6 +129,4 @@ Utilisation de Swagger afin de tester la création, la participation, le déroul
 Utilisation de Swagger afin de tester la récupération du classement général, la consultation des statistiques d'un joueur et la mise à jour des points après une partie.
 
 **Adresse utilisé** : http://localhost:8083/swagger-ui/index.html#/
-
-
 
