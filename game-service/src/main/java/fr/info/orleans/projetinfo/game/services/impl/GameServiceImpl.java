@@ -176,56 +176,97 @@ public class GameServiceImpl implements GameService {
         );
     }
     // Méthode pour démarrer la partie
+
     @Override
     @Transactional
-    public void startGame(Long idPartie) {
+    public void startGame(Long idPartie, Long idJoueur) {
+
+        // 1. Récupérer la partie
         Partie partie = partieRepository.findById(idPartie)
-                .orElseThrow(() -> new RessourceIntrouvableException("Partie introuvable"));
+                .orElseThrow(() ->
+                        new RessourceIntrouvableException("Partie introuvable"));
 
+        // 2. Vérifier que le joueur est bien le créateur
+        if (!partie.getIdCreateur().equals(idJoueur)) {
+            throw new ActionInterditeException(
+                    "Seul le créateur peut démarrer cette partie"
+            );
+        }
+
+        // 3. Vérifier que la partie n'a pas déjà commencé
         if (partie.getStatut() != StatutPartie.EN_ATTENTE) {
-            throw new ConflitException("La partie a déjà commencé ou est terminée");
+            throw new ConflitException(
+                    "La partie a déjà commencé ou est terminée"
+            );
         }
 
-        long nbParticipantsHumains = participationRepository.countByIdPartie(idPartie);
+        // 4. Vérifier qu'il y a au moins 3 joueurs (humains + IA)
+        long nbParticipantsHumains =
+                participationRepository.countByIdPartie(idPartie);
+
         if (nbParticipantsHumains + partie.getNbIa() < 3) {
-            throw new RequeteInvalideException("Il faut au moins 3 joueurs (humains + IA)");
+            throw new RequeteInvalideException(
+                    "Il faut au moins 3 joueurs (humains + IA)"
+            );
         }
 
-        //  Ajouter les IA manquantes
-        long nbIaActuelles = participationRepository.countByIdPartieAndEstIaTrue(idPartie);
+        // 5. Ajouter les IA manquantes
+        long nbIaActuelles =
+                participationRepository.countByIdPartieAndEstIaTrue(idPartie);
+
         long nbIaAAjouter = partie.getNbIa() - nbIaActuelles;
 
         for (int i = 0; i < nbIaAAjouter; i++) {
             Participation ia = new Participation();
             ia.setIdPartie(idPartie);
-            ia.setIdJoueur(-1L - i); // ID négatif pour les IA
+            ia.setIdJoueur(-1L - i);
             ia.setEstIa(true);
             ia.setPosition((int) nbParticipantsHumains + i);
+
             participationRepository.save(ia);
         }
 
-        //  Récupérer tous les participants (humains + IA)
-        List<Participation> participations = participationRepository.findByIdPartieOrderByPositionAsc(idPartie);
+        // 6. Récupérer tous les participants (humains + IA)
+        List<Participation> participations =
+                participationRepository.findByIdPartieOrderByPositionAsc(idPartie);
 
-        //  Distribuer les tuiles à tous les participants
+        // 7. Distribuer les tuiles à tous les participants
         for (Participation p : participations) {
-            tuileRepository.save(new Tuile(idPartie, p.getIdJoueur(), TypeTuile.FLEUR, 0));
-            tuileRepository.save(new Tuile(idPartie, p.getIdJoueur(), TypeTuile.FLEUR, 1));
-            tuileRepository.save(new Tuile(idPartie, p.getIdJoueur(), TypeTuile.FLEUR, 2));
-            tuileRepository.save(new Tuile(idPartie, p.getIdJoueur(), TypeTuile.CRANE, 3));
+            tuileRepository.save(
+                    new Tuile(idPartie, p.getIdJoueur(), TypeTuile.FLEUR, 0)
+            );
+            tuileRepository.save(
+                    new Tuile(idPartie, p.getIdJoueur(), TypeTuile.FLEUR, 1)
+            );
+            tuileRepository.save(
+                    new Tuile(idPartie, p.getIdJoueur(), TypeTuile.FLEUR, 2)
+            );
+            tuileRepository.save(
+                    new Tuile(idPartie, p.getIdJoueur(), TypeTuile.CRANE, 3)
+            );
         }
 
-        //  Mettre à jour la partie
+        // 8. Mettre à jour la partie
         partie.setStatut(StatutPartie.EN_COURS);
         partie.setPhase(PhaseDeJeu.POSE);
         partie.setMancheCourante(1);
         partie.setJoueurCourant(0);
+
         partieRepository.save(partie);
 
-        // Si le joueur en position 0 est une IA, elle joue immédiatement
+        // 9. Si le joueur en position 0 est une IA, elle joue immédiatement
         if (!participations.isEmpty() && participations.get(0).isEstIa()) {
-            PlayActionRequest coupIa = iaService.deciderCoup(idPartie, participations.get(0).getIdJoueur());
-            executerPose(partie, participations.get(0).getIdJoueur(), coupIa.getTypeTuile());
+            PlayActionRequest coupIa = iaService.deciderCoup(
+                    idPartie,
+                    participations.get(0).getIdJoueur()
+            );
+
+            executerPose(
+                    partie,
+                    participations.get(0).getIdJoueur(),
+                    coupIa.getTypeTuile()
+            );
+
             passerAuJoueurSuivant(partie);
         }
     }

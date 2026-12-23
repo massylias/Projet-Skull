@@ -26,7 +26,7 @@ public interface GameService {
     GameStateDTO getGameState(Long idPartie, Long idJoueur);
 
     // Commencer la partie
-    void startGame(Long idPartie);
+    void startGame(Long idPartie, Long idJoueur);
 
     // Poser une tuile
     void playTuile(Long idPartie, Long idJoueur, TypeTuile  typeTuile);
